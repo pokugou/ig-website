@@ -112,7 +112,10 @@
   table.items .c-unit { width: 6.2rem; } table.items .c-unit input { text-align: right; }
   table.items .c-amt { width: 7rem; } table.items .c-amt input { text-align: right; font-weight: 700; }
   table.items .c-note { width: 6.4rem; } table.items .c-note input { font-size: 0.74rem; }
-  table.items .c-del { width: 1.8rem; text-align: center; }
+  table.items .c-del { width: 4.4rem; text-align: center; white-space: nowrap; }
+  .move-row-btn { border: none; background: none; color: #aaa; cursor: pointer; font-size: 0.75rem; padding: 0.2rem 0.15rem; }
+  .move-row-btn:hover { color: var(--ink); }
+  tr:first-child .move-row-btn.up, tr:last-child .move-row-btn.down { visibility: hidden; }
   .del-row-btn { border: none; background: none; color: #aaa; cursor: pointer; font-size: 0.9rem; padding: 0.2rem; }
   .del-row-btn:hover { color: var(--red); }
   .add-row-btn { margin-top: 0.5rem; font-family: inherit; font-size: 0.78rem; font-weight: 700; color: var(--sub); background: none; border: 1px dashed var(--line); padding: 0.45rem 0.9rem; cursor: pointer; width: 100%; }
@@ -401,7 +404,7 @@
       '<td class="c-unit"><input type="text" class="f-unit" inputmode="numeric" data-fmt="yen"></td>' +
       '<td class="c-amt"><input type="text" class="f-amt" inputmode="numeric" data-fmt="yen"></td>' +
       '<td class="c-note"><input type="text" class="f-note"></td>' +
-      '<td class="c-del"><button type="button" class="del-row-btn" title="この行を削除">✕</button></td>';
+      '<td class="c-del"><button type="button" class="move-row-btn up" title="上へ移動">▲</button><button type="button" class="move-row-btn down" title="下へ移動">▼</button><button type="button" class="del-row-btn" title="この行を削除">✕</button></td>';
     var f = function (c) { return tr.querySelector('.' + c); };
     f('f-date').value = it.date != null ? it.date : mdOf($('f-date').value);
     f('f-name').value = it.name || '';
@@ -421,6 +424,9 @@
     ['f-unit', 'f-amt'].forEach(function (c) { f(c).addEventListener('blur', function () { this.value = commas(this.value); }); });
     f('f-qty').addEventListener('blur', function () { this.value = toHalf(this.value); });
     f('del-row-btn').addEventListener('click', function () { tr.remove(); recalc(); });
+    // 行の順番を入れ替える
+    f('up').addEventListener('click', function () { var p = tr.previousElementSibling; if (p) { rowsBody.insertBefore(tr, p); recalc(); } });
+    f('down').addEventListener('click', function () { var n = tr.nextElementSibling; if (n) { rowsBody.insertBefore(n, tr); recalc(); } });
     rowsBody.appendChild(tr);
     return tr;
   }
