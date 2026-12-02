@@ -231,6 +231,20 @@
       .color-circle-btn { width:42px !important; height:42px !important; }
       .color-name-sm { font-size:.52rem; max-width:52px; }
     }
+
+    /* NO-SCROLL PICKER */
+    .swatch-close-btn { display:none; }
+    .swatch-panel { display:block; background:none; border:0; padding:.2rem 0 0; margin:0; }
+    .swatch-panel-title { text-transform:none; font-size:.75rem; }
+    .swatches-grid { grid-template-columns:repeat(auto-fill,32px); gap:5px; }
+    .swatch-num { display:none; }
+    .swatch-color { border-radius:4px; border:1px solid #ddd; }
+    .swatch-cat-label { margin:.35rem 0 .2rem; letter-spacing:.08em; color:#999; }
+    .swatch-btn:hover .swatch-color { transform:scale(1.15); }
+    .part-card { cursor:pointer; }
+    .swatch-cat-row { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+    .swatch-cat-row .swatch-cat-label { flex:0 0 74px; margin:0; font-size:.55rem; line-height:1.2; }
+    .swatch-cat-row .swatches-grid { flex:1; grid-template-columns:repeat(auto-fill,28px); gap:4px; }
   </style>
 </head>
 <body>
@@ -592,9 +606,9 @@ function openPanel(part) {
     var cats = {};
     info.colors.forEach(function(c) { if (!cats[c.cat]) cats[c.cat]=[]; cats[c.cat].push(c); });
     Object.keys(cats).forEach(function(cat) {
-      html += '<div class="swatch-cat-label">' + cat + '</div><div class="swatches-grid">';
+      html += '<div class="swatch-cat-row"><div class="swatch-cat-label">' + cat.replace(/\s*([¥￥].*)$/,'<br><span style="color:#c0282d">$1</span>') + '</div><div class="swatches-grid">';
       cats[cat].forEach(function(c) { html += swatchHTML(c, selected.id === c.id); });
-      html += '</div>';
+      html += '</div></div>';
     });
   } else {
     html += '<div class="swatches-grid">';
@@ -604,7 +618,7 @@ function openPanel(part) {
   document.getElementById('swatch-panel-content').innerHTML = html;
   var panel = document.getElementById('swatch-panel');
   panel.classList.add('is-open');
-  setTimeout(function(){ var r=panel.getBoundingClientRect(), pv=document.querySelector('.sim-preview').getBoundingClientRect(); if (r.top < pv.bottom || r.top > innerHeight*0.6) window.scrollBy({top:r.top-pv.bottom-12, behavior:'smooth'}); }, 50);
+  document.getElementById('swatch-panel-title').textContent = partLabel(part) + '：' + selected.name;
 }
 
 function closePanel() {
@@ -663,6 +677,7 @@ function selectColor(colorId) {
   if (!color) return;
   state[activePart] = color;
   renderSVG();
+  document.getElementById('swatch-panel-title').textContent = partLabel(activePart) + '：' + color.name;
   renderCircles();
   document.querySelectorAll('#swatch-panel-content .swatch-btn').forEach(function(btn) {
     btn.classList.toggle('selected', btn.getAttribute('onclick').indexOf(colorId) >= 0);
@@ -673,12 +688,11 @@ function selectColor(colorId) {
 }
 
 document.getElementById('parts-row').addEventListener('click', function(e) {
-  var btn = e.target.closest('.color-circle-btn');
-  if (!btn) return;
-  var part = btn.dataset.part;
-  if (panelOpen && activePart === part) { closePanel(); }
-  else { openPanel(part); }
+  var card = e.target.closest('.part-card'); if (!card) return;
+  var btn = card.querySelector('.color-circle-btn'); if (!btn) return;
+  openPanel(btn.dataset.part);
 });
+openPanel('blank'); setView('all');
 
 document.getElementById('swatch-close').addEventListener('click', closePanel);
 
