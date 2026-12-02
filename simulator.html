@@ -76,6 +76,14 @@
     .sim-preview-label { font-size:0.6rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#999; margin-bottom:1rem; }
     #rod-diagram-container, .rod-clone { position:absolute; line-height:0; background:#fff; transition:width .5s ease, left .5s ease, top .5s ease; }
     .rod-clone img { display:block; width:100%; mix-blend-mode:multiply; position:relative; z-index:1; }
+    .mode-toggle { display:inline-flex; border:1px solid #ccc; border-radius:999px; padding:3px; margin-bottom:10px; background:#fff; }
+    .mode-btn { border:0; background:none; padding:5px 16px; border-radius:999px; font-size:0.75rem; font-weight:700; color:#666; cursor:pointer; font-family:inherit; }
+    .mode-btn.active { background:#c0282d; color:#fff; }
+    #rod-3d { position:absolute; inset:0; z-index:5; background:radial-gradient(ellipse at 50% 40%, #ffffff 0%, #e9eaec 100%); cursor:grab; }
+    #rod-3d:active { cursor:grabbing; }
+    #rod-3d canvas { width:100% !important; height:100% !important; display:block; touch-action:none; }
+    .rod-3d-hint { position:absolute; right:10px; bottom:8px; z-index:6; font-size:0.65rem; color:#888; pointer-events:none; }
+    .sim-3d #rod-main { aspect-ratio:842/330; }
     .rod-viewer { display:grid; grid-template-columns:1fr 150px; gap:12px; align-items:start; }
     .rod-frame { position:relative; overflow:hidden; aspect-ratio:842/230; background:#fff; border-radius:4px; }
     .rod-thumbs { display:flex; flex-direction:column; gap:8px; }
@@ -266,8 +274,14 @@
   <!-- PREVIEW -->
   <div class="sim-preview">
     <div class="sim-preview-label">PREVIEW — ロッドカラープレビュー</div>
+    <div class="mode-toggle" id="mode-toggle">
+      <button class="mode-btn active" data-mode="2d">2D 線画</button>
+      <button class="mode-btn" data-mode="3d">3D</button>
+    </div>
     <div class="rod-viewer">
       <div class="rod-frame" id="rod-main">
+        <div id="rod-3d" hidden></div>
+        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転・ホイール／ピンチで拡大</div>
     <div id="rod-diagram-container">
       <!-- Colored regions layer (behind the line drawing) -->
       <!-- rod-diagram.png is 842×595px; coordinates match that image -->
@@ -504,6 +518,7 @@ function renderSVG() {
     var c = state[el.dataset.part];
     el.style.backgroundColor = c.id === 'none' ? 'transparent' : c.hex;
   });
+  if (window.rod3d) window.rod3d.update(state);
 }
 
 // ===== CIRCLE + SWATCH PANEL UI =====
@@ -582,6 +597,7 @@ function applyView(el, name) {
 
 function setView(name) {
   applyView(document.getElementById('rod-diagram-container'), name);
+  if (window.rod3d) window.rod3d.focus(name);
   document.querySelectorAll('.rod-thumb').forEach(function(t) {
     t.classList.toggle('active', t.dataset.view === name);
   });
@@ -709,6 +725,39 @@ if (ham && navMenu) {
 
 renderCircles();
 renderSVG();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="rod3d.js?v=1"></script>
+<script>
+(function() {
+  var three = false;
+  function setMode(mode) {
+    var is3d = mode === '3d';
+    document.querySelectorAll('.mode-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === mode); });
+    document.getElementById('rod-3d').hidden = !is3d;
+    document.getElementById('rod-3d-hint').hidden = !is3d;
+    document.querySelector('.sim-preview').classList.toggle('sim-3d', is3d);
+    if (!window.rod3d) return;
+    if (is3d) {
+      if (!window.rod3d.ready) window.rod3d.init(document.getElementById('rod-3d'));
+      window.rod3d.update(state);
+      window.rod3d.start();
+    } else {
+      window.rod3d.stop();
+    }
+  }
+  document.getElementById('mode-toggle').addEventListener('click', function(e) {
+    var b = e.target.closest('.mode-btn'); if (!b) return;
+    three = b.dataset.mode === '3d';
+    setMode(b.dataset.mode);
+  });
+  window.addEventListener('rod3d-ready', function(){ if (three) setMode('3d'); });
+})();
 </script>
 </body>
 </html>
