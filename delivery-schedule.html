@@ -22,6 +22,8 @@
   .toolbar button.secondary:hover { background: #eee; color: var(--ink); border-color: var(--ink); }
   .editing-badge { display: none; max-width: 794px; margin: 0 auto 0.6rem; font-size: 0.76rem; font-weight: 700; color: var(--red); }
   .editing .editing-badge { display: block; }
+  #btn-save-new { display: none; }
+  .editing #btn-save-new { display: inline-block; }
   .hint { max-width: 794px; margin: 0 auto 0.9rem; font-size: 0.72rem; color: var(--sub); }
 
   .sheet { width: 794px; max-width: 100%; margin: 0 auto; background: var(--paper); border: 1px solid #ddd; padding: 2.6rem 2.8rem 2.4rem; }
@@ -105,9 +107,10 @@
     <button type="button" class="secondary" id="btn-reset">新規</button>
     <button type="button" class="secondary" id="btn-print">印刷</button>
     <button type="button" class="secondary" id="btn-save-only">保存のみ</button>
+    <button type="button" class="secondary" id="btn-save-new" title="今の内容を、上書きせずに別の記録として保存一覧に追加します">＋新しく保存</button>
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
-  <div class="editing-badge" id="editing-badge">✎ 保存済みの納期希望リストを編集中（保存すると上書きされます）</div>
+  <div class="editing-badge" id="editing-badge">✎ 保存済みの納期希望リストを編集中（保存すると上書きされます。別の記録として残すときは「＋新しく保存」）</div>
   <p class="hint">各マスにそのまま入力できます（↑↓←→キーで移動）。行の左の「＋」で下に行を足し、「×」で削除します。PDFはなるべくA4 1枚に収まるよう、行が多いときは文字や行間を自動で小さくします。それでも入らないほど多いときは、複数ページになり各ページに見出しが付きます。</p>
 
   <div class="link-bar" id="link-bar">
@@ -284,6 +287,13 @@
     }
   }
   wireSaveOnly($('btn-save-only'), function () { return saveToHistory(true); });
+  // 上書きせず、別の記録として保存一覧に追加する（以後はその新しい記録を編集中になる）
+  wireSaveOnly($('btn-save-new'), async function () {
+    var prev = currentId; currentId = null;
+    var ok = await saveToHistory(true);
+    if (!ok) { currentId = prev; document.body.classList.toggle('editing', !!currentId); }
+    return ok;
+  });
 
   /* ---------- 生産スケジュールとの連動 ---------- */
   // 対応：顧客名＝顧客名／アイテム＝アイテム／本数＝本数／希望納期＝出荷希望日／返答納期＝返答納期／備考＝概要
