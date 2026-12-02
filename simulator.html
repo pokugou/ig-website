@@ -245,6 +245,15 @@
     .swatch-cat-row { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
     .swatch-cat-row .swatch-cat-label { flex:0 0 74px; margin:0; font-size:.55rem; line-height:1.2; }
     .swatch-cat-row .swatches-grid { flex:1; grid-template-columns:repeat(auto-fill,28px); gap:4px; }
+
+    @media (min-width:1000px) {
+      .sim-wrap { max-width:1400px !important; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr); gap:1rem; align-items:start; }
+      .sim-preview { margin-bottom:0; }
+      .sim-customizer { position:sticky; top:80px; max-height:calc(100vh - 92px); overflow-y:auto; }
+      .sim-wrap > :not(.sim-preview):not(.sim-customizer) { grid-column:1 / -1; }
+      .parts-row { justify-content:flex-start; gap:.6rem; }
+      .color-circle-btn { width:44px !important; height:44px !important; }
+    }
   </style>
 </head>
 <body>
