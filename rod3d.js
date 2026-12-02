@@ -97,22 +97,43 @@ function build() {
   add(tube(0, 15, 0.56, 0.56), mats.blank);
   // Rear grip: short EVA, bulged
   add(lathe([[15, 0.6], [15.3, 0.92], [16.4, 1.12], [17.6, 1.14], [19.4, 0.98], [21.2, 0.98], [22.2, 1.06], [22.4, 0.9]], 64), mats.grip);
-  // Reel seat body (trigger type)
-  add(lathe([[22.4, 0.95], [22.8, 1.08], [25, 1.14], [27.5, 1.22], [30, 1.16], [32, 1.12], [32.9, 1.2], [33.1, 1.0]], 64), mats.reelseat);
-  // Reel foot platform on top
-  const plat = new THREE.BoxGeometry(5.2, 0.35, 1.25); plat.translate(28.2, 1.15, 0);
-  add(plat, mats.reelseat);
-  // Trigger: curves toward the tip
-  const trig = new THREE.Shape();
-  trig.moveTo(-1.4, 0); trig.bezierCurveTo(-1.2, -1.2, -0.4, -2.3, 1.6, -3.1);
-  trig.bezierCurveTo(1.0, -2.2, 0.9, -1.0, 1.3, 0); trig.lineTo(-1.4, 0);
-  const tg = new THREE.ExtrudeGeometry(trig, { depth: 0.7, bevelEnabled: true, bevelSize: 0.18, bevelThickness: 0.18, bevelSegments: 4 });
-  tg.translate(0, -0.85, -0.35);
-  add(tg, mats.reelseat).position.set(26.2, 0, 0);
-  // Chrome hood ring
-  add(lathe([[33.1, 1.2], [33.2, 1.55], [35.1, 1.55], [35.2, 1.2]], 64), chrome);
+  // Fuji ACS reel seat (113mm). Flared mouth at the butt end, threads + nut toward the tip.
+  const S0 = 22.4, SL = 11.3;
+  add(lathe([[S0, 1.06], [S0, 1.4], [S0 + 0.4, 1.4], [S0 + 0.55, 1.2], [S0 + 1.6, 1.12], [S0 + 3.4, 1.02],
+             [S0 + 5.5, 0.98], [S0 + 8.3, 0.95], [S0 + 8.55, 0.915], [S0 + SL, 0.915], [S0 + SL, 0.6]], 72), mats.reelseat);
+  // thread grooves
+  for (let k = 0; k < 9; k++) add(tube(S0 + 8.7 + k * 0.3, S0 + 8.82 + k * 0.3, 0.93, 0.93, 48), mats.reelseat);
+  // reel foot channel on top
+  const chan = new THREE.Shape();
+  chan.moveTo(S0 + 0.6, 0); chan.lineTo(S0 + 0.9, 0.38); chan.lineTo(S0 + 7.6, 0.3); chan.lineTo(S0 + 8.3, 0); chan.lineTo(S0 + 0.6, 0);
+  const cg = new THREE.ExtrudeGeometry(chan, { depth: 1.3, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2 });
+  cg.translate(0, 0.86, -0.65);
+  add(cg, mats.reelseat);
+  // Trigger: 16.8mm below the body, finger hole, leaning toward the tip
+  const tr = new THREE.Shape();
+  tr.moveTo(S0 + 0.45, 0); tr.lineTo(S0 + 2.9, 0);
+  tr.bezierCurveTo(S0 + 2.6, -0.6, S0 + 2.5, -1.6, S0 + 2.85, -2.85);
+  tr.bezierCurveTo(S0 + 2.55, -2.95, S0 + 2.3, -2.7, S0 + 2.0, -2.2);
+  tr.bezierCurveTo(S0 + 1.5, -1.3, S0 + 0.9, -0.9, S0 + 0.45, 0);
+  const hole = new THREE.Path();
+  hole.moveTo(S0 + 2.0, -0.9); hole.bezierCurveTo(S0 + 2.25, -1.3, S0 + 2.3, -1.8, S0 + 2.35, -2.15);
+  hole.bezierCurveTo(S0 + 2.1, -1.8, S0 + 1.8, -1.35, S0 + 2.0, -0.9);
+  tr.holes.push(hole);
+  const tg = new THREE.ExtrudeGeometry(tr, { depth: 0.6, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.16, bevelSegments: 4 });
+  tg.translate(0, -0.95, -0.3);
+  add(tg, mats.reelseat);
+  // Chrome ring + knurled nut over the threads
+  const NUT0 = S0 + 8.5;
+  add(lathe([[NUT0, 0.92], [NUT0, 1.22], [NUT0 + 1.4, 1.24], [NUT0 + 1.4, 1.1]], 64), chrome);
+  const nutMat = new THREE.MeshPhysicalMaterial({ color: 0x1b1b1b, roughness: 0.5, clearcoat: 0.4 });
+  add(lathe([[NUT0 + 1.4, 1.1], [NUT0 + 1.5, 1.14], [NUT0 + 2.7, 1.12], [NUT0 + 2.9, 0.98]], 64), nutMat);
+  for (let k = 0; k < 24; k++) {
+    const rib = add(new THREE.BoxGeometry(1.1, 0.06, 0.08), nutMat);
+    const a = k / 24 * Math.PI * 2;
+    rib.position.set(NUT0 + 2.1, Math.cos(a) * 1.15, Math.sin(a) * 1.15); rib.rotation.x = a;
+  }
   // Carbon front grip
-  add(lathe([[35.2, 1.35], [35.4, 1.42], [40.6, 1.42], [41, 1.3], [41, 0.5]], 64), carbon);
+  add(lathe([[NUT0 + 2.9, 1.3], [NUT0 + 3.1, 1.42], [40.6, 1.42], [41, 1.3], [41, 0.5]], 64), carbon);
 
   // Blank + tip
   add(tube(GRIP_FRONT_END, TIP_START, blankR(GRIP_FRONT_END), blankR(TIP_START), 48), mats.blank);
@@ -185,6 +206,7 @@ const VIEWS3D = {
   blank:  { target: [110, 0.6, 0], dist: 75, az: -0.25, el: 0.28 },
   handle: { target: [18, -0.4, 0], dist: 40, az: -0.45, el: 0.28 },
   guide:  { target: [58, 1.4, 0], dist: 9, az: -0.6, el: 0.2 },
+  seat:   { target: [28.5, -0.6, 0], dist: 20, az: -0.75, el: 0.05 },
 };
 
 function camPos(v) {

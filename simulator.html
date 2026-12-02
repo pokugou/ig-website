@@ -79,10 +79,10 @@
     .mode-toggle { display:inline-flex; border:1px solid #ccc; border-radius:999px; padding:3px; margin-bottom:10px; background:#fff; }
     .mode-btn { border:0; background:none; padding:5px 16px; border-radius:999px; font-size:0.75rem; font-weight:700; color:#666; cursor:pointer; font-family:inherit; }
     .mode-btn.active { background:#c0282d; color:#fff; }
-    #rod-3d { position:absolute; inset:0; z-index:5; background:radial-gradient(ellipse at 50% 40%, #ffffff 0%, #e9eaec 100%); cursor:grab; }
+    #rod-3d { position:absolute; inset:0; z-index:5; background:radial-gradient(ellipse at 50% 40%, #4b4e54 0%, #2a2c30 100%); cursor:grab; }
     #rod-3d:active { cursor:grabbing; }
     #rod-3d canvas { width:100% !important; height:100% !important; display:block; touch-action:none; }
-    .rod-3d-hint { position:absolute; right:10px; bottom:8px; z-index:6; font-size:0.65rem; color:#888; pointer-events:none; }
+    .rod-3d-hint { position:absolute; right:10px; bottom:8px; z-index:6; font-size:0.65rem; color:#aab; pointer-events:none; }
     .sim-3d #rod-main { aspect-ratio:842/330; }
     .rod-viewer { display:grid; grid-template-columns:1fr 150px; gap:12px; align-items:start; }
     .rod-frame { position:relative; overflow:hidden; aspect-ratio:842/230; background:#fff; border-radius:4px; }
@@ -732,7 +732,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=5"></script>
+<script type="module" src="rod3d.js?v=7"></script>
 <script>
 (function() {
   var three = false;
