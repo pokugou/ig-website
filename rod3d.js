@@ -8,6 +8,13 @@ const GRIP_FRONT_END = 41;   // blank leaves the carbon front grip here
 const TIP_START = 150;       // tip color from here to the tip
 const BLANK_R0 = 0.55, BLANK_R1 = 0.1;
 const GUIDES = [58, 77, 94, 109, 123, 136, 148, 159, 169, 178, 185];
+const GUIDE_SIZES = [16, 12, 10, 8, 7, 6, 5.5, 5.5, 5.5, 5.5, 5.5];
+// Fuji KWSG: size -> [H, L1, L2, L] in mm (official table)
+const KWSG = {
+  5.5: [7.6, 5.1, 4.7, 17.7], 6: [8.7, 5.3, 4.8, 20.0], 7: [10.3, 5.6, 5.0, 20.9], 8: [12.3, 6.0, 5.9, 25.2],
+  10: [14.6, 7.0, 6.8, 29.2], 12: [17.4, 8.0, 8.0, 33.4], 16: [21.2, 9.5, 9.5, 41.3], 20: [28.6, 11.0, 11.3, 50.2],
+  25: [41.2, 14.0, 14.3, 61.9],
+};
 
 const blankR = x => BLANK_R0 + (BLANK_R1 - BLANK_R0) * Math.max(0, x - GRIP_FRONT_END) / (ROD_LEN - GRIP_FRONT_END);
 
@@ -74,8 +81,8 @@ function build() {
   makeMat('pinline', { roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.15 });
   makeMat('reelseat', { roughness: 0.3, clearcoat: 0.6 });
   makeMat('grip', { roughness: 0.85 });
-  const metal = new THREE.MeshPhysicalMaterial({ color: 0xd8dade, metalness: 1, roughness: 0.18 });
-  const ringInsert = new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, metalness: 0.6, roughness: 0.15 });
+  const metal = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd1, metalness: 1, roughness: 0.22 });
+  const ringInsert = new THREE.MeshPhysicalMaterial({ color: 0x1c1d20, metalness: 0.3, roughness: 0.12, clearcoat: 1 });
   const rubber = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.7 });
 
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); rod.add(m); return m; };
@@ -122,26 +129,47 @@ function build() {
   };
   wrap(0.6, 1.0, 'thread'); wrap(14.4, 1.0, 'thread'); wrap(41.6, 1.1, 'thread');
 
-  // Guides: two foot wraps each + frame + ring
+  // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
+  const strut = (a, b, rad) => {
+    const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+    const m = add(new THREE.CylinderGeometry(rad, rad, len, 10), metal);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  };
   GUIDES.forEach((gx, i) => {
-    const scale = 1 - i / (GUIDES.length + 2);
-    const ringR = 0.35 + 1.05 * scale, h = 0.9 + 2.6 * scale;
-    const footLen = 0.6 + 1.6 * scale;
-    const matName = gx >= TIP_START ? 'tipthread' : 'thread';
-    wrap(gx - footLen * 0.55, 0.7 + 0.9 * scale, matName);
-    wrap(gx + footLen * 0.55, 0.7 + 0.9 * scale, matName);
+    const size = GUIDE_SIZES[i] || 5.5;
+    const [H, L1, L2, L] = KWSG[size].map(v => v / 10);   // mm -> cm
     const r = blankR(gx);
-    // frame legs
-    const legGeo = new THREE.CylinderGeometry(0.07, 0.07, h, 8);
-    for (const s of [-1, 1]) {
-      const leg = add(legGeo, metal);
-      leg.position.set(gx + s * footLen * 0.3, r + h / 2, 0);
-      leg.rotation.z = s * 0.35;
+    const D = size / 10, ringR = D / 2;
+    const xRear = gx - L / 2, xFront = gx + L / 2;
+    const matName = gx >= TIP_START ? 'tipthread' : 'thread';
+    wrap(xRear + L2 / 2, L2 + 0.25, matName);
+    wrap(xFront - L1 / 2, L1 + 0.25, matName);
+    const wire = 0.03 + D * 0.025;
+    // feet
+    for (const [a, b] of [[xRear, xRear + L2], [xFront - L1, xFront]]) {
+      const ft = add(new THREE.BoxGeometry(b - a, 0.04, wire * 3), metal);
+      ft.position.set((a + b) / 2, r + 0.02, 0);
     }
-    const ring = add(new THREE.TorusGeometry(ringR, 0.09 + 0.08 * scale, 12, 48), metal);
-    ring.position.set(gx, r + h + ringR * 0.9, 0); ring.rotation.y = Math.PI / 2;
-    const ins = add(new THREE.TorusGeometry(ringR - 0.05, 0.05 + 0.04 * scale, 10, 48), ringInsert);
-    ins.position.copy(ring.position); ins.rotation.y = Math.PI / 2;
+    // ring sits over the rear foot, leaning back toward the butt
+    const tilt = 0.28;
+    const hc = r + H - ringR * Math.cos(tilt);
+    const cx = xRear + L2 + ringR * 0.25;
+    const ringGrp = new THREE.Group(); ringGrp.position.set(cx, hc, 0); ringGrp.rotation.z = tilt; rod.add(ringGrp);
+    const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal);
+    holder.rotation.y = Math.PI / 2; ringGrp.add(holder);
+    const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.6, wire * 1.5, 12, 48), ringInsert);
+    sic.rotation.y = Math.PI / 2; ringGrp.add(sic);
+    // frame: points on the ring's sides/bottom in world space
+    const onRing = (ang) => new THREE.Vector3(0, -Math.cos(ang) * ringR, Math.sin(ang) * ringR).applyEuler(ringGrp.rotation).add(ringGrp.position);
+    const frontFoot = new THREE.Vector3(xFront - L1, r + 0.03, 0);
+    const rearFoot = new THREE.Vector3(xRear + L2, r + 0.03, 0);
+    for (const sgn of [-1, 1]) {
+      const side = onRing(sgn * 1.25), low = onRing(sgn * 0.55);
+      strut(frontFoot, side, wire);           // long sloped K strut from the tip-side foot
+      strut(rearFoot, low, wire * 0.9);       // short brace from the butt-side foot
+    }
   });
   // Tip top
   const tt = add(new THREE.TorusGeometry(0.28, 0.07, 10, 32), metal);
@@ -156,6 +184,7 @@ const VIEWS3D = {
   tip:    { target: [172, 0.6, 0], dist: 36, az: -0.35, el: 0.3 },
   blank:  { target: [110, 0.6, 0], dist: 75, az: -0.25, el: 0.28 },
   handle: { target: [18, -0.4, 0], dist: 40, az: -0.45, el: 0.28 },
+  guide:  { target: [58, 1.4, 0], dist: 9, az: -0.6, el: 0.2 },
 };
 
 function camPos(v) {
