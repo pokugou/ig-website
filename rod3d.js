@@ -144,18 +144,18 @@ function build() {
     const D = size / 10, ringR = D / 2;
     const xRear = gx - L / 2, xFront = gx + L / 2;
     const matName = gx >= TIP_START ? 'tipthread' : 'thread';
-    wrap(xRear + L2 / 2, L2 + 0.25, matName);
-    wrap(xFront - L1 / 2, L1 + 0.25, matName);
+    wrap(xRear + L1 / 2, L1 + 0.25, matName);
+    wrap(xFront - L2 / 2, L2 + 0.25, matName);
     const wire = 0.03 + D * 0.025;
     // feet
-    for (const [a, b] of [[xRear, xRear + L2], [xFront - L1, xFront]]) {
+    for (const [a, b] of [[xRear, xRear + L1], [xFront - L2, xFront]]) {
       const ft = add(new THREE.BoxGeometry(b - a, 0.04, wire * 3), metal);
       ft.position.set((a + b) / 2, r + 0.02, 0);
     }
-    // ring sits over the rear foot, leaning back toward the butt
-    const tilt = 0.28;
+    // ring sits over the tip-side foot, leaning toward the tip
+    const tilt = -0.28;
     const hc = r + H - ringR * Math.cos(tilt);
-    const cx = xRear + L2 + ringR * 0.25;
+    const cx = xFront - L2 - ringR * 0.25;
     const ringGrp = new THREE.Group(); ringGrp.position.set(cx, hc, 0); ringGrp.rotation.z = tilt; rod.add(ringGrp);
     const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal);
     holder.rotation.y = Math.PI / 2; ringGrp.add(holder);
@@ -163,12 +163,12 @@ function build() {
     sic.rotation.y = Math.PI / 2; ringGrp.add(sic);
     // frame: points on the ring's sides/bottom in world space
     const onRing = (ang) => new THREE.Vector3(0, -Math.cos(ang) * ringR, Math.sin(ang) * ringR).applyEuler(ringGrp.rotation).add(ringGrp.position);
-    const frontFoot = new THREE.Vector3(xFront - L1, r + 0.03, 0);
-    const rearFoot = new THREE.Vector3(xRear + L2, r + 0.03, 0);
+    const strutFoot = new THREE.Vector3(xRear + L1, r + 0.03, 0);
+    const braceFoot = new THREE.Vector3(xFront - L2, r + 0.03, 0);
     for (const sgn of [-1, 1]) {
       const side = onRing(sgn * 1.25), low = onRing(sgn * 0.55);
-      strut(frontFoot, side, wire);           // long sloped K strut from the tip-side foot
-      strut(rearFoot, low, wire * 0.9);       // short brace from the butt-side foot
+      strut(strutFoot, side, wire);           // long sloped K strut from the butt-side foot
+      strut(braceFoot, low, wire * 0.9);      // short brace from the tip-side foot
     }
   });
   // Tip top
