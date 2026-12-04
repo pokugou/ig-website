@@ -94,7 +94,7 @@ function build() {
   // Butt cap: black rubber, flared toward the end
   // Butt end: darker cork end piece, one dividing line, then the main butt grip
   gripDark = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.8 });
-  add(lathe([[-5.8, 0], [-5.8, 0.95], [-5.68, 1.1], [-5.45, 1.17], [-4.7, 1.17], [-4.7, 0]], 64), gripDark);
+  add(lathe([[-5.25, 0], [-5.25, 0.98], [-5.15, 1.11], [-4.98, 1.17], [-4.7, 1.17], [-4.7, 0]], 64), gripDark);
   add(tube(-4.7, -4.6, 1.175, 1.17, 64), rubber);
   add(lathe([[-4.6, 0], [-4.6, 1.16], [-2.4, 0.97], [-0.5, 0.8], [-0.15, 0.74], [0, 0.6], [0, 0]], 64), mats.grip);
   // Exposed butt blank between cap and rear grip, with winding checks
