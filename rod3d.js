@@ -257,9 +257,9 @@ window.rod3d = {
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(40, 120, 80); scene.add(key);
     scene.add(build());
-    camera = new THREE.PerspectiveCamera(30, 3, 0.5, 2000);
+    camera = new THREE.PerspectiveCamera(30, 3, 0.03, 2000);
     controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; controls.minDistance = 1.2; controls.maxDistance = 320;
+    controls.enableDamping = true; controls.minDistance = 0.35; controls.zoomToCursor = true; controls.zoomSpeed = 1.4; controls.maxDistance = 320;
     const v = VIEWS3D.all; camera.position.copy(camPos(v)); controls.target.set(...v.target);
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
