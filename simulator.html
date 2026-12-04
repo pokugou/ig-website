@@ -109,13 +109,13 @@
     #rod-svg { position:absolute; inset:0; }
     .fx-layer { position:absolute; inset:0; background-size:100% 100%; background-repeat:no-repeat; pointer-events:none; }
     .part-layer { position:absolute; inset:0; -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
-    .part-layer[data-part="blank"] { -webkit-mask-image:url(sim-masks/blank.png); mask-image:url(sim-masks/blank.png); }
-    .part-layer[data-part="tip"] { -webkit-mask-image:url(sim-masks/tip.png); mask-image:url(sim-masks/tip.png); }
-    .part-layer[data-part="thread"] { -webkit-mask-image:url(sim-masks/thread.png); mask-image:url(sim-masks/thread.png); }
-    .part-layer[data-part="tipthread"] { -webkit-mask-image:url(sim-masks/tipthread.png); mask-image:url(sim-masks/tipthread.png); }
-    .part-layer[data-part="reelseat"] { -webkit-mask-image:url(sim-masks/reelseat.png?v=10); mask-image:url(sim-masks/reelseat.png?v=10); }
+    .part-layer[data-part="blank"] { -webkit-mask-image:url(sim-masks/blank.png?v=20); mask-image:url(sim-masks/blank.png?v=20); }
+    .part-layer[data-part="tip"] { -webkit-mask-image:url(sim-masks/tip.png?v=20); mask-image:url(sim-masks/tip.png?v=20); }
+    .part-layer[data-part="thread"] { -webkit-mask-image:url(sim-masks/thread.png?v=20); mask-image:url(sim-masks/thread.png?v=20); }
+    .part-layer[data-part="tipthread"] { -webkit-mask-image:url(sim-masks/tipthread.png?v=20); mask-image:url(sim-masks/tipthread.png?v=20); }
+    .part-layer[data-part="reelseat"] { -webkit-mask-image:url(sim-masks/reelseat.png?v=20); mask-image:url(sim-masks/reelseat.png?v=20); }
     .part-layer[data-part="pinline"] { -webkit-mask-image:url(sim-masks/pinline.png?v=3); mask-image:url(sim-masks/pinline.png?v=3); }
-    .part-layer[data-part="grip"] { -webkit-mask-image:url(sim-masks/grip.png); mask-image:url(sim-masks/grip.png); }
+    .part-layer[data-part="grip"] { -webkit-mask-image:url(sim-masks/grip.png?v=20); mask-image:url(sim-masks/grip.png?v=20); }
     #rod-diagram-container img { display:block; width:100%; mix-blend-mode:multiply; position:relative; z-index:1; }
 
     /* CUSTOMIZER */
@@ -358,8 +358,8 @@
         <div class="part-layer" data-part="reelseat"></div>
         <div class="part-layer" data-part="grip"></div>
         <div class="part-layer" data-part="pinline"></div>
-        <div class="fx-layer" style="background-image:url(sim-masks/shade.png?v=10);mix-blend-mode:multiply"></div>
-        <div class="fx-layer" style="background-image:url(sim-masks/gloss.png?v=10);mix-blend-mode:screen"></div>
+        <div class="fx-layer" style="background-image:url(sim-masks/shade.png?v=20);mix-blend-mode:multiply"></div>
+        <div class="fx-layer" style="background-image:url(sim-masks/gloss.png?v=20);mix-blend-mode:screen"></div>
       </div>
 
       <!-- Rod line drawing on top — multiply blend preserves black outlines perfectly -->
@@ -781,7 +781,7 @@ document.getElementById('btn-save').addEventListener('click', function() {
   var ctx = canvas.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
-  var srcs = parts.map(function(p){ return 'sim-masks/' + p + '.png?v=10'; }).concat(['sim-masks/shade.png?v=10','sim-masks/gloss.png?v=10','rod-diagram@4x.png?v=2']);
+  var srcs = parts.map(function(p){ return 'sim-masks/' + p + '.png?v=20'; }).concat(['sim-masks/shade.png?v=20','sim-masks/gloss.png?v=20','rod-diagram@4x.png?v=2']);
   var imgs = srcs.map(function(s){ var i = new Image(); i.src = s; return i; });
   Promise.all(imgs.map(function(i){ return i.decode(); })).then(function() {
     parts.forEach(function(p, k) {
