@@ -256,11 +256,23 @@ window.rod3d = {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(40, 120, 80); scene.add(key);
-    scene.add(build());
+    const rodGroup = build(); scene.add(rodGroup);
     camera = new THREE.PerspectiveCamera(30, 3, 0.01, 2000);
     controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; controls.minDistance = 0.12; controls.zoomToCursor = true; controls.zoomSpeed = 1.4; controls.maxDistance = 320;
+    controls.enableDamping = true; controls.minDistance = 0.12; controls.zoomSpeed = 1.4; controls.maxDistance = 320;
     const v = VIEWS3D.all; camera.position.copy(camPos(v)); controls.target.set(...v.target);
+    // Zoom toward the rod surface under the cursor: pull the orbit target onto the hit point
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    renderer.domElement.addEventListener('wheel', (e) => {
+      if (e.deltaY >= 0) return;
+      const b = renderer.domElement.getBoundingClientRect();
+      ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObject(rodGroup, true)[0];
+      if (!hit) return;
+      const d = hit.point.clone().sub(controls.target).multiplyScalar(0.35);
+      controls.target.add(d); camera.position.add(d);
+    }, { capture: true, passive: true });
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
   },
