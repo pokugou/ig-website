@@ -145,16 +145,17 @@ function build() {
   add(tube(GRIP_FRONT_END, TIP_START, blankR(GRIP_FRONT_END), blankR(TIP_START), 48), mats.blank);
   add(tube(TIP_START, ROD_LEN, blankR(TIP_START), blankR(ROD_LEN), 32), mats.tip);
   // Winding checks / wraps near grips
-  const wrap = (x, w, matName) => {
+  // side: -1 = pin line at the butt-side end, +1 = tip-side end, 0 = none
+  const wrap = (x, w, matName, side = 0) => {
     const r = blankR(Math.max(x, GRIP_FRONT_END)) + 0.035;
     const rr = x < GRIP_FRONT_END ? 0.6 : r;
     add(tube(x - w / 2, x + w / 2, rr, rr, 48), mats[matName]);
-    for (const e of [x - w / 2 + 0.12, x + w / 2 - 0.12]) {
-      const p = add(tube(e - 0.06, e + 0.06, rr + 0.006, rr + 0.006, 48), mats.pinline);
-      pinMeshes.push(p);
+    if (side && matName !== 'tipthread') {
+      const e = x + side * (w / 2 - 0.1);
+      pinMeshes.push(add(tube(e - 0.06, e + 0.06, rr + 0.006, rr + 0.006, 48), mats.pinline));
     }
   };
-  wrap(0.6, 1.0, 'thread'); wrap(17.2, 1.0, 'thread'); wrap(41.6, 1.1, 'thread');
+  wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(41.6, 1.1, 'thread', 1);
 
   // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
   const strut = (a, b, rad) => {
@@ -171,8 +172,8 @@ function build() {
     const D = size / 10, ringR = D / 2;
     const xRear = gx - L / 2, xFront = gx + L / 2;
     const matName = gx >= TIP_START ? 'tipthread' : 'thread';
-    wrap(xRear + L1 / 2, L1 + 0.25, matName);
-    wrap(xFront - L2 / 2, L2 + 0.25, matName);
+    wrap(xRear + L1 / 2, L1 + 0.25, matName, -1);
+    wrap(xFront - L2 / 2, L2 + 0.25, matName, 1);
     const wire = 0.03 + D * 0.025;
     // feet
     for (const [a, b] of [[xRear, xRear + L1], [xFront - L2, xFront]]) {
@@ -263,6 +264,10 @@ window.rod3d = {
     const v = VIEWS3D.all; camera.position.copy(camPos(v)); controls.target.set(...v.target);
     // Own zoom handling: proportional to the gesture, toward the rod under the cursor/fingers
     controls.enableZoom = false;
+    // 1-finger / left drag = move around, right drag / 2-finger twist = rotate
+    controls.screenSpacePanning = true; controls.panSpeed = 1.2;
+    controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     const pick = (cx, cy) => {
       const b = renderer.domElement.getBoundingClientRect();
