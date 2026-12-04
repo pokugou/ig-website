@@ -281,7 +281,7 @@ window.rod3d = {
       const cork = /コルク/.test(g.name);
       mats.grip.color.set(g.hex); mats.grip.map = cork ? CORK : null;
       mats.grip.roughness = cork ? 0.95 : 0.8; mats.grip.needsUpdate = true;
-      if (gripDark) { gripDark.color.set(cork ? 0x6a4526 : g.hex); gripDark.envMapIntensity = cork ? 0.35 : 1; gripDark.map = cork ? CORK : null; gripDark.roughness = mats.grip.roughness; gripDark.needsUpdate = true; }
+      if (gripDark) { gripDark.color.set(cork ? 0x9a6c42 : g.hex); gripDark.envMapIntensity = cork ? 0.6 : 1; gripDark.map = cork ? CORK : null; gripDark.roughness = mats.grip.roughness; gripDark.needsUpdate = true; }
     }
   },
   focus(name) {
