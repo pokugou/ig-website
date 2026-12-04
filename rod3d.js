@@ -91,8 +91,8 @@ function build() {
   const carbon = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: carbonTexture(), roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1 });
 
   // Butt cap: black rubber, flared toward the end
-  add(lathe([[-5.6, 0], [-5.6, 1.25], [-5.3, 1.42], [-4.6, 1.42], [-3.2, 1.2], [-0.6, 0.92], [0, 0.85], [0, 0]], 64), rubber);
-  for (let i = 0; i < 3; i++) add(tube(-5.0 + i * 0.35, -4.85 + i * 0.35, 1.44, 1.44, 64), rubber);
+  add(lathe([[-5.6, 0], [-5.6, 1.25], [-5.3, 1.42], [-4.6, 1.42], [-3.2, 1.2], [-0.6, 0.92], [0, 0.85], [0, 0]], 64), mats.grip);
+  for (let i = 0; i < 3; i++) add(tube(-5.0 + i * 0.35, -4.85 + i * 0.35, 1.44, 1.44, 64), mats.grip);
   // Exposed butt blank between cap and rear grip, with winding checks
   add(tube(0, 15, 0.56, 0.56), mats.blank);
   // Rear grip: short EVA, bulged
