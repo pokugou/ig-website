@@ -346,7 +346,7 @@
       <div class="rod-frame" id="rod-main">
         <div id="rod-3d" hidden></div>
         <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
-        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで移動／2本指・＋−で拡大／右ドラッグ・2本指ひねりで回転</div>
+        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグ・2本指スライドで移動／ピンチ・＋−で拡大／右ドラッグで回転</div>
     <div id="rod-diagram-container">
       <!-- Colored regions layer (behind the line drawing) -->
       <!-- rod-diagram.png is 842×595px; coordinates match that image -->
@@ -679,7 +679,10 @@ function zoomAt(fx, fy, k) {
   var rel = function(e){ var b = f.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
   f.addEventListener('wheel', function(e) {
     if (document.querySelector('.sim-3d')) return;
-    e.preventDefault(); var p = rel(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * 0.0025));
+    e.preventDefault();
+    var mouseWheel = e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    if (!e.ctrlKey && !mouseWheel) { var b = f.getBoundingClientRect(); setRect([curRect[0] + e.deltaX / b.width * curRect[2], curRect[1] + e.deltaY / b.height * curRect[3], curRect[2]], false); return; }
+    var p = rel(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025)));
   }, { passive:false });
   f.addEventListener('dblclick', function(e) { if (document.querySelector('.sim-3d')) return; var p = rel(e); zoomAt(p[0], p[1], 2); });
   var pts = {}, last = null;
@@ -841,7 +844,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=23"></script>
+<script type="module" src="rod3d.js?v=24"></script>
 <script>
 (function() {
   var three = false;

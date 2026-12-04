@@ -284,6 +284,19 @@ window.rod3d = {
     };
     renderer.domElement.addEventListener('wheel', (e) => {
       e.preventDefault();
+      // Trackpad two-finger scroll (not pinch) = move; pinch (ctrlKey) or mouse wheel = zoom
+      const mouseWheel = e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+      if (!e.ctrlKey && !mouseWheel) {
+        animFrom = null;
+        const b = renderer.domElement.getBoundingClientRect();
+        const dist = camera.position.distanceTo(controls.target);
+        const per = 2 * dist * Math.tan(camera.fov * Math.PI / 360) / b.height;
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+        const mv = right.multiplyScalar(e.deltaX * per).add(up.multiplyScalar(-e.deltaY * per));
+        camera.position.add(mv); controls.target.add(mv);
+        return;
+      }
       const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
       const k = Math.exp(-dy * (e.ctrlKey ? 0.012 : 0.003));
       zoomNow(k, k > 1 ? pick(e.clientX, e.clientY) : null);
