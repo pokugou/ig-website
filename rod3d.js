@@ -94,9 +94,11 @@ function build() {
   add(lathe([[-5.6, 0], [-5.6, 1.25], [-5.3, 1.42], [-4.6, 1.42], [-3.2, 1.2], [-0.6, 0.92], [0, 0.85], [0, 0]], 64), mats.grip);
   for (let i = 0; i < 3; i++) add(tube(-5.0 + i * 0.35, -4.85 + i * 0.35, 1.44, 1.44, 64), mats.grip);
   // Exposed butt blank between cap and rear grip, with winding checks
-  add(tube(0, 15, 0.56, 0.56), mats.blank);
+  add(tube(0, 17.9, 0.56, 0.56), mats.blank);
   // Rear grip: short EVA, bulged
-  add(lathe([[15, 0.6], [15.3, 0.92], [16.4, 1.12], [17.6, 1.14], [19.4, 0.98], [21.2, 0.98], [22.2, 1.06], [22.4, 0.9]], 64), mats.grip);
+  // IKA-RF-EVA (47mm): φ19 chamfered butt end → φ28, then a 2mm φ21.7 spigot into the seat mouth
+  { const x0 = 22.4 - 4.5;
+    add(lathe([[x0, 0.56], [x0, 0.85], [x0 + 0.12, 0.95], [x0 + 4.5, 1.4], [x0 + 4.5, 1.085], [x0 + 4.7, 1.085], [x0 + 4.7, 0.56]], 64), mats.grip); }
   // Fuji ACS reel seat (113mm). Flared mouth at the butt end, threads + nut toward the tip.
   const S0 = 22.4, SL = 11.3;
   add(lathe([[S0, 1.06], [S0, 1.4], [S0 + 0.4, 1.4], [S0 + 0.55, 1.2], [S0 + 1.6, 1.12], [S0 + 3.4, 1.02],
@@ -148,7 +150,7 @@ function build() {
       pinMeshes.push(p);
     }
   };
-  wrap(0.6, 1.0, 'thread'); wrap(14.4, 1.0, 'thread'); wrap(41.6, 1.1, 'thread');
+  wrap(0.6, 1.0, 'thread'); wrap(17.2, 1.0, 'thread'); wrap(41.6, 1.1, 'thread');
 
   // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
   const strut = (a, b, rad) => {
