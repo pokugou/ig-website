@@ -254,6 +254,11 @@
       .parts-row { justify-content:flex-start; gap:.6rem; }
       .color-circle-btn { width:44px !important; height:44px !important; }
     }
+    #rod-main { touch-action:none; cursor:grab; }
+    #rod-main:active { cursor:grabbing; }
+    .zoom-btns { position:absolute; left:8px; bottom:8px; z-index:7; display:flex; gap:4px; }
+    .zoom-btns button { width:30px; height:30px; border-radius:50%; border:1px solid #ccc; background:rgba(255,255,255,.92); font-size:1rem; font-weight:700; color:#333; cursor:pointer; line-height:1; padding:0; }
+    .sim-3d .zoom-btns { display:none; }
   </style>
 </head>
 <body>
@@ -341,6 +346,7 @@
     <div class="rod-viewer">
       <div class="rod-frame" id="rod-main">
         <div id="rod-3d" hidden></div>
+        <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
         <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転・ホイール／ピンチで拡大</div>
     <div id="rod-diagram-container">
       <!-- Colored regions layer (behind the line drawing) -->
@@ -486,12 +492,12 @@ var BLANK_COLORS = [
   { id:'c004', name:'004 レッド', hex:'#a90e1b', img:'swatches/b004.jpg', cat:'フラット通常色 ¥9,000' },
   { id:'c005', name:'005 イエロー', hex:'#d3d524', img:'swatches/b005.jpg', cat:'フラット通常色 ¥9,000' },
   { id:'c006', name:'006 グリーン', hex:'#0a3126', img:'swatches/b006.jpg', cat:'フラット通常色 ¥9,000' },
-  { id:'c007', name:'007 シルバー', hex:'#959a9b', img:'swatches/b007.jpg', cat:'フラットメタリック色 ¥9,500UP' },
-  { id:'c008', name:'008 ゴールド', hex:'#806f11', img:'swatches/b008.jpg', cat:'フラットメタリック色 ¥9,500UP' },
-  { id:'c009', name:'009 ブルー', hex:'#03427a', img:'swatches/b009.jpg', cat:'フラットメタリック色 ¥9,500UP' },
-  { id:'c010', name:'010 レッド', hex:'#5f0f0f', img:'swatches/b010.jpg', cat:'フラットメタリック色 ¥9,500UP' },
-  { id:'c011', name:'011 グリーン', hex:'#05593b', img:'swatches/b011.jpg', cat:'フラットメタリック色 ¥9,500UP' },
-  { id:'c012', name:'012 オレンジ', hex:'#9d4305', img:'swatches/b012.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c007', name:'007 シルバー', hex:'#a3a9aa', img:'swatches/b007.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c008', name:'008 ゴールド', hex:'#a89820', img:'swatches/b008.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c009', name:'009 ブルー', hex:'#1265a8', img:'swatches/b009.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c010', name:'010 レッド', hex:'#a82b2c', img:'swatches/b010.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c011', name:'011 グリーン', hex:'#1ba86f', img:'swatches/b011.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c012', name:'012 オレンジ', hex:'#af530a', img:'swatches/b012.jpg', cat:'フラットメタリック色 ¥9,500UP' },
   { id:'c013', name:'013 グリーン', hex:'#5ecc33', img:'swatches/b013.jpg', cat:'フラット蛍光色 ¥9,000UP' },
   { id:'c014', name:'014 イエロー', hex:'#d0e81a', img:'swatches/b014.jpg', cat:'フラット蛍光色 ¥9,000UP' },
   { id:'c015', name:'015 ピンク', hex:'#ef2a8d', img:'swatches/b015.jpg', cat:'フラット蛍光色 ¥9,000UP' },
@@ -515,18 +521,18 @@ var THREAD_COLORS = [
   { id:'t105', name:'105 イエロー', hex:'#eae663', img:'swatches/t105.jpg', cat:'ダルスレッド' },
   { id:'t106', name:'106 ネイビー', hex:'#14223a', img:'swatches/t106.jpg', cat:'ダルスレッド' },
   { id:'t107', name:'107 ピンク', hex:'#d7a4be', img:'swatches/t107.jpg', cat:'ダルスレッド' },
-  { id:'t201', name:'201 シルバー', hex:'#acada6', img:'swatches/t201.jpg', cat:'メタリックカラー' },
-  { id:'t202go', name:'202 ゴールド', hex:'#ad945d', img:'swatches/t202go.jpg', cat:'メタリックカラー' },
-  { id:'t237', name:'237 ピンク', hex:'#ab798e', img:'swatches/t237.jpg', cat:'メタリックカラー' },
-  { id:'t203', name:'203 レッド', hex:'#bf3c31', img:'swatches/t203.jpg', cat:'メタリックカラー' },
-  { id:'t206', name:'206 Dピンク', hex:'#962245', img:'swatches/t206.jpg', cat:'メタリックカラー' },
-  { id:'t207', name:'207 パープル', hex:'#4a1c56', img:'swatches/t207.jpg', cat:'メタリックカラー' },
-  { id:'t208', name:'208 ブルー', hex:'#1b3b81', img:'swatches/t208.jpg', cat:'メタリックカラー' },
-  { id:'t209', name:'209 ライトブルー', hex:'#4590b5', img:'swatches/t209.jpg', cat:'メタリックカラー' },
-  { id:'t210', name:'210 グリーン', hex:'#275932', img:'swatches/t210.jpg', cat:'メタリックカラー' },
-  { id:'t211', name:'211 カッパー', hex:'#a04e2f', img:'swatches/t211.jpg', cat:'メタリックカラー' },
-  { id:'t212', name:'212 ブラウン', hex:'#3e2522', img:'swatches/t212.jpg', cat:'メタリックカラー' },
-  { id:'t213', name:'213 ブロンズ', hex:'#372d2b', img:'swatches/t213.jpg', cat:'メタリックカラー' },
+  { id:'t201', name:'201 シルバー', hex:'#cfcfca', img:'swatches/t201.jpg', cat:'メタリックカラー' },
+  { id:'t202go', name:'202 ゴールド', hex:'#ccb780', img:'swatches/t202go.jpg', cat:'メタリックカラー' },
+  { id:'t237', name:'237 ピンク', hex:'#d5b0c0', img:'swatches/t237.jpg', cat:'メタリックカラー' },
+  { id:'t203', name:'203 レッド', hex:'#d15143', img:'swatches/t203.jpg', cat:'メタリックカラー' },
+  { id:'t206', name:'206 Dピンク', hex:'#b22953', img:'swatches/t206.jpg', cat:'メタリックカラー' },
+  { id:'t207', name:'207 パープル', hex:'#682d70', img:'swatches/t207.jpg', cat:'メタリックカラー' },
+  { id:'t208', name:'208 ブルー', hex:'#366baa', img:'swatches/t208.jpg', cat:'メタリックカラー' },
+  { id:'t209', name:'209 ライトブルー', hex:'#68b2ce', img:'swatches/t209.jpg', cat:'メタリックカラー' },
+  { id:'t210', name:'210 グリーン', hex:'#488968', img:'swatches/t210.jpg', cat:'メタリックカラー' },
+  { id:'t211', name:'211 カッパー', hex:'#ca7d4e', img:'swatches/t211.jpg', cat:'メタリックカラー' },
+  { id:'t212', name:'212 ブラウン', hex:'#623f3a', img:'swatches/t212.jpg', cat:'メタリックカラー' },
+  { id:'t213', name:'213 ブロンズ', hex:'#504441', img:'swatches/t213.jpg', cat:'メタリックカラー' },
   { id:'t301', name:'301 イエロー', hex:'#eae663', img:'swatches/t105.jpg', cat:'蛍光色' },
   { id:'t302', name:'302 オレンジ', hex:'#dd7b2f', img:'swatches/t302.jpg', cat:'蛍光色' },
   { id:'t303', name:'303 グリーン', hex:'#83be84', img:'swatches/t303.jpg', cat:'蛍光色' },
@@ -550,7 +556,7 @@ var state = {
   thread:    { id:'t101', name:'101 ホワイト', hex:'#f2f4f3', img:'swatches/t101.jpg', cat:'ダルスレッド' },
   tipthread: { id:'t101', name:'101 ホワイト', hex:'#f2f4f3', img:'swatches/t101.jpg', cat:'ダルスレッド' },
   tip: { id:'c005', name:'005 イエロー', hex:'#d3d524', img:'swatches/b005.jpg', cat:'フラット通常色 ¥9,000' },
-  reelseat: { id:'c007', name:'007 シルバー', hex:'#959a9b', img:'swatches/b007.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  reelseat: { id:'c007', name:'007 シルバー', hex:'#a3a9aa', img:'swatches/b007.jpg', cat:'フラットメタリック色 ¥9,500UP' },
   pinline:   PINLINE_COLORS[0],
   grip:      { id:'g-black', name:'ブラック', hex:'#2b2b2b', cat:'グリップ' },
 };
@@ -649,14 +655,58 @@ var VIEWS = {
 var PART_VIEW = { pinline:'blank', tip:'tip', tipthread:'tip', blank:'all', thread:'all', reelseat:'handle', grip:'handle' };
 
 function applyView(el, name) {
-  var v = VIEWS[name];
+  var v = Array.isArray(name) ? name : VIEWS[name];
   el.style.width = (842 / v[2] * 100) + '%';
   el.style.left  = (-v[0] / v[2] * 100) + '%';
   el.style.top   = (-v[1] / v[3] * 100) + '%';
 }
 
+// ===== FREE ZOOM / PAN (2D) =====
+var curRect = VIEWS.all.slice();
+function setRect(r, animate) {
+  var w = Math.max(30, Math.min(842, r[2])), h = w * 230 / 842;
+  var x = Math.max(0, Math.min(842 - w, r[0])), y = Math.max(0, Math.min(595 - h, r[1]));
+  curRect = [x, y, w, h];
+  var el = document.getElementById('rod-diagram-container');
+  el.style.transition = animate ? '' : 'none';
+  applyView(el, curRect);
+}
+function zoomAt(fx, fy, k) {
+  var r = curRect, px = r[0] + fx * r[2], py = r[1] + fy * r[3], w = r[2] / k, h = w * 230 / 842;
+  setRect([px - fx * w, py - fy * h, w], false);
+}
+(function initZoom() {
+  var f = document.getElementById('rod-main');
+  var rel = function(e){ var b = f.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+  f.addEventListener('wheel', function(e) {
+    if (document.querySelector('.sim-3d')) return;
+    e.preventDefault(); var p = rel(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * 0.0025));
+  }, { passive:false });
+  f.addEventListener('dblclick', function(e) { if (document.querySelector('.sim-3d')) return; var p = rel(e); zoomAt(p[0], p[1], 2); });
+  var pts = {}, last = null;
+  f.addEventListener('pointerdown', function(e) { if (document.querySelector('.sim-3d') || e.target.closest('button')) return; pts[e.pointerId] = [e.clientX, e.clientY]; f.setPointerCapture(e.pointerId); last = null; });
+  f.addEventListener('pointermove', function(e) {
+    if (!pts[e.pointerId]) return;
+    var b = f.getBoundingClientRect(), ids = Object.keys(pts);
+    if (ids.length === 1) {
+      var o = pts[e.pointerId];
+      setRect([curRect[0] - (e.clientX - o[0]) / b.width * curRect[2], curRect[1] - (e.clientY - o[1]) / b.height * curRect[3], curRect[2]], false);
+    } else if (ids.length === 2) {
+      pts[e.pointerId] = [e.clientX, e.clientY];
+      var a = pts[ids[0]], c = pts[ids[1]], d = Math.hypot(a[0] - c[0], a[1] - c[1]);
+      if (last) zoomAt(((a[0] + c[0]) / 2 - b.left) / b.width, ((a[1] + c[1]) / 2 - b.top) / b.height, d / last);
+      last = d; return;
+    }
+    pts[e.pointerId] = [e.clientX, e.clientY];
+  });
+  var up = function(e) { delete pts[e.pointerId]; last = null; };
+  f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
+  document.getElementById('zoom-in').addEventListener('click', function(){ zoomAt(.5, .5, 1.6); });
+  document.getElementById('zoom-out').addEventListener('click', function(){ zoomAt(.5, .5, 1 / 1.6); });
+})();
+
 function setView(name) {
-  applyView(document.getElementById('rod-diagram-container'), name);
+  setRect(VIEWS[name].slice(), true);
   if (window.rod3d) window.rod3d.focus(name);
   document.querySelectorAll('.rod-thumb').forEach(function(t) {
     t.classList.toggle('active', t.dataset.view === name);
@@ -791,7 +841,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=15"></script>
+<script type="module" src="rod3d.js?v=17"></script>
 <script>
 (function() {
   var three = false;

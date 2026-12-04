@@ -259,7 +259,7 @@ window.rod3d = {
     scene.add(build());
     camera = new THREE.PerspectiveCamera(30, 3, 0.5, 2000);
     controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; controls.minDistance = 8; controls.maxDistance = 320;
+    controls.enableDamping = true; controls.minDistance = 1.2; controls.maxDistance = 320;
     const v = VIEWS3D.all; camera.position.copy(camPos(v)); controls.target.set(...v.target);
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
@@ -273,7 +273,7 @@ window.rod3d = {
       const m = mats[p];
       if (c.id !== 'none') m.color.set(c.hex);
       const met = isMetallic(c);
-      m.metalness = met ? 0.75 : 0; m.roughness = met ? 0.28 : (p.includes('thread') || p === 'pinline' ? 0.45 : 0.25);
+      m.metalness = met ? 0.45 : 0; m.envMapIntensity = met ? 1.6 : 1; m.roughness = met ? 0.28 : (p.includes('thread') || p === 'pinline' ? 0.45 : 0.25);
     }
     pinMeshes.forEach(m => { m.visible = state.pinline && state.pinline.id !== 'none'; });
     const g = state.grip;
