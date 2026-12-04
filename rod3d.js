@@ -31,7 +31,9 @@ function lathe(profile, segs = 64) {
 }
 
 function tube(x0, x1, r0, r1, segs = 48) {
-  return lathe([[x0, 0], [x0, r0], [x1, r1], [x1, 0]], segs);
+  // tiny bevels keep the smooth-normal blending to a hairline, so edges don't render as dark rims
+  const e = Math.min(0.004, Math.abs(x1 - x0) / 4);
+  return lathe([[x0, 0], [x0, r0 - e], [x0 + e, r0], [x1 - e, r1], [x1, r1 - e], [x1, 0]], segs);
 }
 
 function corkTexture() {
