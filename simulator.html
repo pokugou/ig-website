@@ -257,6 +257,10 @@
     #rod-main { touch-action:none; cursor:grab; }
     #rod-main:active { cursor:grabbing; }
     .zoom-btns { position:absolute; left:8px; bottom:8px; z-index:7; display:flex; gap:4px; }
+    .pan-pad { position:absolute; right:8px; bottom:22px; z-index:7; display:grid; grid-template-columns:repeat(3,30px); grid-template-rows:repeat(3,30px); }
+    .pan-pad button { border:1px solid #ccc; border-radius:50%; background:rgba(255,255,255,.92); font-size:.7rem; color:#333; cursor:pointer; padding:0; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+    .pan-pad .pu { grid-area:1/2; } .pan-pad .pl { grid-area:2/1; } .pan-pad .pr { grid-area:2/3; } .pan-pad .pd { grid-area:3/2; }
+    .rod-3d-hint { bottom:auto !important; top:8px; }
     .zoom-btns button { width:38px; height:38px; box-shadow:0 1px 4px rgba(0,0,0,.15); border-radius:50%; border:1px solid #ccc; background:rgba(255,255,255,.92); font-size:1.25rem; font-weight:700; color:#333; cursor:pointer; line-height:1; padding:0; }
   </style>
 </head>
@@ -339,14 +343,15 @@
   <div class="sim-preview">
     <div class="sim-preview-label">PREVIEW — ロッドカラープレビュー</div>
     <div class="mode-toggle" id="mode-toggle">
-      <button class="mode-btn active" data-mode="2d">2D 線画</button>
-      <button class="mode-btn" data-mode="3d">3D</button>
+      <button class="mode-btn" data-mode="2d">2D 線画</button>
+      <button class="mode-btn active" data-mode="3d">3D</button>
     </div>
     <div class="rod-viewer">
       <div class="rod-frame" id="rod-main">
         <div id="rod-3d" hidden></div>
         <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
-        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグ・2本指スライドで移動／ピンチ・＋−で拡大／右ドラッグで回転</div>
+        <div class="pan-pad"><button type="button" data-pan="0,1" class="pu" aria-label="上へ">▲</button><button type="button" data-pan="-1,0" class="pl" aria-label="左へ">◀</button><button type="button" data-pan="1,0" class="pr" aria-label="右へ">▶</button><button type="button" data-pan="0,-1" class="pd" aria-label="下へ">▼</button></div>
+        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転／ピンチ・＋−で拡大／矢印で移動</div>
     <div id="rod-diagram-container">
       <!-- Colored regions layer (behind the line drawing) -->
       <!-- rod-diagram.png is 842×595px; coordinates match that image -->
@@ -704,6 +709,13 @@ function zoomAt(fx, fy, k) {
   var up = function(e) { delete pts[e.pointerId]; last = null; };
   f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
   var is3d = function(){ return document.querySelector('.sim-3d') && window.rod3d; };
+  document.querySelectorAll('.pan-pad button').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var d = btn.dataset.pan.split(',').map(Number);
+      if (is3d()) rod3d.pan(d[0] * 0.25, d[1] * 0.25);
+      else setRect([curRect[0] + d[0] * 0.25 * curRect[2], curRect[1] - d[1] * 0.25 * curRect[3], curRect[2]], true);
+    });
+  });
   document.getElementById('zoom-in').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1.8); else zoomAt(.5, .5, 1.6); });
   document.getElementById('zoom-out').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1 / 1.8); else zoomAt(.5, .5, 1 / 1.6); });
 })();
@@ -844,10 +856,10 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=24"></script>
+<script type="module" src="rod3d.js?v=25"></script>
 <script>
 (function() {
-  var three = false;
+  var three = true;
   function setMode(mode) {
     var is3d = mode === '3d';
     document.querySelectorAll('.mode-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === mode); });
@@ -869,6 +881,7 @@ renderSVG();
     setMode(b.dataset.mode);
   });
   window.addEventListener('rod3d-ready', function(){ if (three) setMode('3d'); });
+  setMode('3d');
 })();
 </script>
 </body>

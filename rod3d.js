@@ -266,8 +266,8 @@ window.rod3d = {
     controls.enableZoom = false;
     // 1-finger / left drag = move around, right drag / 2-finger twist = rotate
     controls.screenSpacePanning = true; controls.panSpeed = 1.2;
-    controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-    controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     const pick = (cx, cy) => {
       const b = renderer.domElement.getBoundingClientRect();
@@ -342,6 +342,16 @@ window.rod3d = {
     const v = VIEWS3D[name];
     animFrom = { t0: performance.now(), p0: camera.position.clone(), p1: camPos(v),
                  q0: controls.target.clone(), q1: new THREE.Vector3(...v.target) };
+  },
+  // Move the view by a fraction of the screen (fx right, fy up)
+  pan(fx, fy) {
+    if (!this.ready) return;
+    const dist = camera.position.distanceTo(controls.target);
+    const h = 2 * dist * Math.tan(camera.fov * Math.PI / 360), w = h * camera.aspect;
+    const mv = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).multiplyScalar(fx * w)
+      .add(new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1).multiplyScalar(fy * h));
+    animFrom = { t0: performance.now(), p0: camera.position.clone(), p1: camera.position.clone().add(mv),
+                 q0: controls.target.clone(), q1: controls.target.clone().add(mv) };
   },
   // Smoothly move toward (k>1) or away from (k<1) the current target, optionally re-centring on a point
   zoom(k, point) {
