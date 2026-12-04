@@ -257,10 +257,6 @@
     #rod-main { touch-action:none; cursor:grab; }
     #rod-main:active { cursor:grabbing; }
     .zoom-btns { position:absolute; left:8px; bottom:8px; z-index:7; display:flex; gap:4px; }
-    .pan-pad { position:absolute; right:8px; bottom:22px; z-index:7; display:grid; grid-template-columns:repeat(3,30px); grid-template-rows:repeat(3,30px); }
-    .pan-pad button { border:1px solid #ccc; border-radius:50%; background:rgba(255,255,255,.92); font-size:.7rem; color:#333; cursor:pointer; padding:0; box-shadow:0 1px 4px rgba(0,0,0,.15); }
-    .pan-pad .pu { grid-area:1/2; } .pan-pad .pl { grid-area:2/1; } .pan-pad .pr { grid-area:2/3; } .pan-pad .pd { grid-area:3/2; }
-    .rod-3d-hint { bottom:auto !important; top:8px; }
     .zoom-btns button { width:38px; height:38px; box-shadow:0 1px 4px rgba(0,0,0,.15); border-radius:50%; border:1px solid #ccc; background:rgba(255,255,255,.92); font-size:1.25rem; font-weight:700; color:#333; cursor:pointer; line-height:1; padding:0; }
   </style>
 </head>
@@ -350,8 +346,7 @@
       <div class="rod-frame" id="rod-main">
         <div id="rod-3d" hidden></div>
         <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
-        <div class="pan-pad"><button type="button" data-pan="0,1" class="pu" aria-label="上へ">▲</button><button type="button" data-pan="-1,0" class="pl" aria-label="左へ">◀</button><button type="button" data-pan="1,0" class="pr" aria-label="右へ">▶</button><button type="button" data-pan="0,-1" class="pd" aria-label="下へ">▼</button></div>
-        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転／ピンチ・＋−で拡大／矢印で移動</div>
+        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転／ピンチ・＋−で拡大／2本指で移動</div>
     <div id="rod-diagram-container">
       <!-- Colored regions layer (behind the line drawing) -->
       <!-- rod-diagram.png is 842×595px; coordinates match that image -->
@@ -709,13 +704,6 @@ function zoomAt(fx, fy, k) {
   var up = function(e) { delete pts[e.pointerId]; last = null; };
   f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
   var is3d = function(){ return document.querySelector('.sim-3d') && window.rod3d; };
-  document.querySelectorAll('.pan-pad button').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var d = btn.dataset.pan.split(',').map(Number);
-      if (is3d()) rod3d.pan(d[0] * 0.25, d[1] * 0.25);
-      else setRect([curRect[0] + d[0] * 0.25 * curRect[2], curRect[1] - d[1] * 0.25 * curRect[3], curRect[2]], true);
-    });
-  });
   document.getElementById('zoom-in').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1.8); else zoomAt(.5, .5, 1.6); });
   document.getElementById('zoom-out').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1 / 1.8); else zoomAt(.5, .5, 1 / 1.6); });
 })();
