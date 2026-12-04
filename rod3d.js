@@ -273,6 +273,14 @@ window.rod3d = {
       const d = hit.point.clone().sub(controls.target).multiplyScalar(0.35);
       controls.target.add(d); camera.position.add(d);
     }, { capture: true, passive: true });
+    // Double-click / double-tap on the rod: fly in to that spot
+    renderer.domElement.addEventListener('dblclick', (e) => {
+      const b = renderer.domElement.getBoundingClientRect();
+      ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObject(rodGroup, true)[0];
+      window.rod3d.zoom(2.5, hit ? hit.point : null);
+    });
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
   },
@@ -301,6 +309,15 @@ window.rod3d = {
     const v = VIEWS3D[name];
     animFrom = { t0: performance.now(), p0: camera.position.clone(), p1: camPos(v),
                  q0: controls.target.clone(), q1: new THREE.Vector3(...v.target) };
+  },
+  // Smoothly move toward (k>1) or away from (k<1) the current target, optionally re-centring on a point
+  zoom(k, point) {
+    if (!this.ready) return;
+    const q1 = point ? point.clone() : controls.target.clone();
+    const off = camera.position.clone().sub(controls.target);
+    const dist = Math.max(controls.minDistance, Math.min(controls.maxDistance, off.length() / k));
+    animFrom = { t0: performance.now(), p0: camera.position.clone(), p1: q1.clone().add(off.setLength(dist)),
+                 q0: controls.target.clone(), q1 };
   },
 };
 window.dispatchEvent(new Event('rod3d-ready'));

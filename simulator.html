@@ -87,10 +87,10 @@
     .mode-toggle { display:inline-flex; border:1px solid #ccc; border-radius:999px; padding:3px; margin-bottom:10px; background:#fff; }
     .mode-btn { border:0; background:none; padding:5px 16px; border-radius:999px; font-size:0.75rem; font-weight:700; color:#666; cursor:pointer; font-family:inherit; }
     .mode-btn.active { background:#c0282d; color:#fff; }
-    #rod-3d { position:absolute; inset:0; z-index:5; background:radial-gradient(ellipse at 50% 40%, #6c7078 0%, #44474d 100%); cursor:grab; }
+    #rod-3d { position:absolute; inset:0; z-index:5; background:radial-gradient(ellipse at 50% 40%, #f4f5f6 0%, #d9dbde 100%); cursor:grab; }
     #rod-3d:active { cursor:grabbing; }
     #rod-3d canvas { width:100% !important; height:100% !important; display:block; touch-action:none; }
-    .rod-3d-hint { position:absolute; right:10px; bottom:8px; z-index:6; font-size:0.65rem; color:#aab; pointer-events:none; }
+    .rod-3d-hint { position:absolute; right:10px; bottom:8px; z-index:6; font-size:0.65rem; color:#888; pointer-events:none; }
     .sim-3d #rod-main { aspect-ratio:842/330; }
     .rod-viewer { display:grid; grid-template-columns:1fr 150px; gap:12px; align-items:start; }
     .rod-frame { position:relative; overflow:hidden; aspect-ratio:842/230; background:#fff; border-radius:4px; }
@@ -257,8 +257,7 @@
     #rod-main { touch-action:none; cursor:grab; }
     #rod-main:active { cursor:grabbing; }
     .zoom-btns { position:absolute; left:8px; bottom:8px; z-index:7; display:flex; gap:4px; }
-    .zoom-btns button { width:30px; height:30px; border-radius:50%; border:1px solid #ccc; background:rgba(255,255,255,.92); font-size:1rem; font-weight:700; color:#333; cursor:pointer; line-height:1; padding:0; }
-    .sim-3d .zoom-btns { display:none; }
+    .zoom-btns button { width:38px; height:38px; box-shadow:0 1px 4px rgba(0,0,0,.15); border-radius:50%; border:1px solid #ccc; background:rgba(255,255,255,.92); font-size:1.25rem; font-weight:700; color:#333; cursor:pointer; line-height:1; padding:0; }
   </style>
 </head>
 <body>
@@ -347,7 +346,7 @@
       <div class="rod-frame" id="rod-main">
         <div id="rod-3d" hidden></div>
         <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
-        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転・ホイール／ピンチで拡大</div>
+        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ダブルクリックで寄る・＋−で拡大・ドラッグで回転</div>
     <div id="rod-diagram-container">
       <!-- Colored regions layer (behind the line drawing) -->
       <!-- rod-diagram.png is 842×595px; coordinates match that image -->
@@ -701,8 +700,9 @@ function zoomAt(fx, fy, k) {
   });
   var up = function(e) { delete pts[e.pointerId]; last = null; };
   f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
-  document.getElementById('zoom-in').addEventListener('click', function(){ zoomAt(.5, .5, 1.6); });
-  document.getElementById('zoom-out').addEventListener('click', function(){ zoomAt(.5, .5, 1 / 1.6); });
+  var is3d = function(){ return document.querySelector('.sim-3d') && window.rod3d; };
+  document.getElementById('zoom-in').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1.8); else zoomAt(.5, .5, 1.6); });
+  document.getElementById('zoom-out').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1 / 1.8); else zoomAt(.5, .5, 1 / 1.6); });
 })();
 
 function setView(name) {
@@ -841,7 +841,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=20"></script>
+<script type="module" src="rod3d.js?v=21"></script>
 <script>
 (function() {
   var three = false;
