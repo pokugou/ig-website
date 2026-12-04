@@ -152,7 +152,9 @@ function build() {
     add(tube(x - w / 2, x + w / 2, rr, rr, 48), mats[matName]);
     if (side && matName !== 'tipthread') {
       const e = x + side * (w / 2 - 0.1);
-      pinMeshes.push(add(tube(e - 0.06, e + 0.06, rr + 0.006, rr + 0.006, 48), mats.pinline));
+      // open-ended cylinder: flat normals, so no dark rim at the edges
+      const pg = new THREE.CylinderGeometry(rr + 0.004, rr + 0.004, 0.12, 48, 1, true).rotateZ(-Math.PI / 2).translate(e, 0, 0);
+      pinMeshes.push(add(pg, mats.pinline));
     }
   };
   wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(41.6, 1.1, 'thread', 1);
