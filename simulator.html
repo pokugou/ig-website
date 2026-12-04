@@ -665,7 +665,7 @@ function applyView(el, name) {
 var curRect = VIEWS.all.slice();
 function setRect(r, animate) {
   var w = Math.max(30, Math.min(842, r[2])), h = w * 230 / 842;
-  var x = Math.max(0, Math.min(842 - w, r[0])), y = Math.max(0, Math.min(595 - h, r[1]));
+  var A = VIEWS.all, x = Math.max(A[0], Math.min(A[0] + A[2] - w, r[0])), y = Math.max(A[1], Math.min(A[1] + A[3] - h, r[1]));
   curRect = [x, y, w, h];
   var el = document.getElementById('rod-diagram-container');
   el.style.transition = animate ? '' : 'none';
