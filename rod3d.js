@@ -50,6 +50,7 @@ function corkTexture() {
   return t;
 }
 const CORK = corkTexture();
+let gripDark = null;
 
 function carbonTexture() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
@@ -91,8 +92,11 @@ function build() {
   const carbon = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: carbonTexture(), roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1 });
 
   // Butt cap: black rubber, flared toward the end
-  add(lathe([[-5.6, 0], [-5.6, 1.25], [-5.3, 1.42], [-4.6, 1.42], [-3.2, 1.2], [-0.6, 0.92], [0, 0.85], [0, 0]], 64), mats.grip);
-  for (let i = 0; i < 3; i++) add(tube(-5.0 + i * 0.35, -4.85 + i * 0.35, 1.44, 1.44, 64), mats.grip);
+  // Butt end: darker cork end piece, one dividing line, then the main butt grip
+  gripDark = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.8 });
+  add(lathe([[-5.6, 0], [-5.6, 1.25], [-5.3, 1.42], [-4.7, 1.42], [-4.7, 0]], 64), gripDark);
+  add(tube(-4.7, -4.6, 1.425, 1.425, 64), rubber);
+  add(lathe([[-4.6, 0], [-4.6, 1.42], [-3.2, 1.2], [-0.6, 0.92], [0, 0.85], [0, 0]], 64), mats.grip);
   // Exposed butt blank between cap and rear grip, with winding checks
   add(tube(0, 17.9, 0.56, 0.56), mats.blank);
   // Rear grip: short EVA, bulged
@@ -208,7 +212,8 @@ const VIEWS3D = {
   blank:  { target: [110, 0.6, 0], dist: 75, az: -0.25, el: 0.28 },
   handle: { target: [18, -0.4, 0], dist: 40, az: -0.45, el: 0.28 },
   guide:  { target: [58, 1.4, 0], dist: 9, az: -0.6, el: 0.2 },
-  seat:   { target: [28.5, -0.6, 0], dist: 20, az: -0.75, el: 0.05 },
+  butt: { target:[-2,0,0], dist:12, az:-0.7, el:0.15 },
+  seat: { target: [28.5, -0.6, 0], dist: 20, az: -0.75, el: 0.05 },
 };
 
 function camPos(v) {
@@ -276,6 +281,7 @@ window.rod3d = {
       const cork = /コルク/.test(g.name);
       mats.grip.color.set(g.hex); mats.grip.map = cork ? CORK : null;
       mats.grip.roughness = cork ? 0.95 : 0.8; mats.grip.needsUpdate = true;
+      if (gripDark) { gripDark.color.set(cork ? 0x6a4526 : g.hex); gripDark.envMapIntensity = cork ? 0.35 : 1; gripDark.map = cork ? CORK : null; gripDark.roughness = mats.grip.roughness; gripDark.needsUpdate = true; }
     }
   },
   focus(name) {
