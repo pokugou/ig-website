@@ -148,8 +148,8 @@ function build() {
   add(tube(TIP_START, ROD_LEN, blankR(TIP_START), blankR(ROD_LEN), 32), mats.tip);
   // Winding checks / wraps near grips
   // side: -1 = pin line at the butt-side end, +1 = tip-side end, 0 = none
-  const wrap = (x, w, matName, side = 0) => {
-    const r = blankR(Math.max(x, GRIP_FRONT_END)) + 0.035;
+  const wrap = (x, w, matName, side = 0, extra = 0) => {
+    const r = blankR(Math.max(x, GRIP_FRONT_END)) + 0.035 + extra;
     const rr = x < GRIP_FRONT_END ? 0.6 : r;
     add(tube(x - w / 2, x + w / 2, rr, rr, 48), mats[matName]);
     if (side && matName !== 'tipthread') {
@@ -176,13 +176,14 @@ function build() {
     const D = size / 10, ringR = D / 2;
     const xRear = gx - L / 2, xFront = gx + L / 2;
     const matName = gx >= TIP_START ? 'tipthread' : 'thread';
-    wrap(xRear + L1 / 2, L1 + 0.25, matName, -1);
-    wrap(xFront - L2 / 2, L2 + 0.25, matName, 1);
+    // guide wraps sit a little proud so they fully cover the frame feet
+    wrap(xRear + L1 / 2, L1 + 0.25, matName, -1, 0.06);
+    wrap(xFront - L2 / 2, L2 + 0.25, matName, 1, 0.06);
     const wire = 0.03 + D * 0.025;
     // feet
     for (const [a, b] of [[xRear, xRear + L1], [xFront - L2, xFront]]) {
-      const ft = add(new THREE.BoxGeometry(b - a, 0.04, wire * 3), metal);
-      ft.position.set((a + b) / 2, r + 0.02, 0);
+      const ft = add(new THREE.BoxGeometry(b - a, 0.035, Math.min(wire * 3, r * 0.6)), metal);
+      ft.position.set((a + b) / 2, r + 0.015, 0);
     }
     // ring sits over the tip-side foot, leaning toward the tip
     const tilt = -0.28;
