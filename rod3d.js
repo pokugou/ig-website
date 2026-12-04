@@ -261,25 +261,40 @@ window.rod3d = {
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.minDistance = 0.12; controls.zoomSpeed = 1.4; controls.maxDistance = 320;
     const v = VIEWS3D.all; camera.position.copy(camPos(v)); controls.target.set(...v.target);
-    // Zoom toward the rod surface under the cursor: pull the orbit target onto the hit point
+    // Own zoom handling: proportional to the gesture, toward the rod under the cursor/fingers
+    controls.enableZoom = false;
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-    renderer.domElement.addEventListener('wheel', (e) => {
-      if (e.deltaY >= 0) return;
+    const pick = (cx, cy) => {
       const b = renderer.domElement.getBoundingClientRect();
-      ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+      ndc.set(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObject(rodGroup, true)[0];
-      if (!hit) return;
-      const d = hit.point.clone().sub(controls.target).multiplyScalar(0.35);
-      controls.target.add(d); camera.position.add(d);
-    }, { capture: true, passive: true });
+      const h = ray.intersectObject(rodGroup, true)[0]; return h ? h.point : null;
+    };
+    const zoomNow = (k, p) => {
+      animFrom = null;
+      const off = camera.position.clone().sub(controls.target);
+      const len = off.length(), nl = Math.max(controls.minDistance, Math.min(controls.maxDistance, len / k));
+      if (p && nl < len) controls.target.lerp(p, 1 - nl / len);
+      camera.position.copy(controls.target).add(off.setLength(nl));
+    };
+    renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+      const k = Math.exp(-dy * (e.ctrlKey ? 0.012 : 0.003));
+      zoomNow(k, k > 1 ? pick(e.clientX, e.clientY) : null);
+    }, { passive: false });
+    let pinch = null;
+    const tdist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    renderer.domElement.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = tdist(e.touches); }, { passive: true });
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 2 || !pinch) return;
+      const d = tdist(e.touches), k = d / pinch; pinch = d;
+      zoomNow(k, k > 1 ? pick((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2) : null);
+    }, { passive: true });
+    renderer.domElement.addEventListener('touchend', () => { pinch = null; }, { passive: true });
     // Double-click / double-tap on the rod: fly in to that spot
     renderer.domElement.addEventListener('dblclick', (e) => {
-      const b = renderer.domElement.getBoundingClientRect();
-      ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObject(rodGroup, true)[0];
-      window.rod3d.zoom(2.5, hit ? hit.point : null);
+      window.rod3d.zoom(2.5, pick(e.clientX, e.clientY));
     });
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
