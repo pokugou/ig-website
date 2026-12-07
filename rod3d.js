@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Units: cm. Rod lies along +X, butt at x=0, tip at x=ROD_LEN.
 const ROD_LEN = 190;
-const GRIP_FRONT_END = 41;   // blank leaves the carbon front grip here
+const GRIP_FRONT_END = 39.6; // blank leaves the carbon front grip here (grip ≈5.8cm)
 const TIP_START = 150;       // tip color from here to the tip
 const BLANK_R0 = 0.55, BLANK_R1 = 0.1;
 const GUIDES = [58, 77, 94, 109, 123, 136, 148, 159, 169, 178, 185];
@@ -141,7 +141,7 @@ function build() {
     rib.position.set(NUT0 + 2.1, Math.cos(a) * 1.15, Math.sin(a) * 1.15); rib.rotation.x = a;
   }
   // Carbon front grip
-  add(lathe([[NUT0 + 2.9, 1.3], [NUT0 + 3.1, 1.42], [40.6, 1.42], [41, 1.3], [41, 0.5]], 64), carbon);
+  add(lathe([[NUT0 + 2.9, 1.3], [NUT0 + 3.1, 1.42], [GRIP_FRONT_END - 0.4, 1.42], [GRIP_FRONT_END, 1.3], [GRIP_FRONT_END, 0.5]], 64), carbon);
 
   // Blank + tip
   add(tube(GRIP_FRONT_END, TIP_START, blankR(GRIP_FRONT_END), blankR(TIP_START), 48), mats.blank);
@@ -159,7 +159,7 @@ function build() {
       pinMeshes.push(add(pg, mats.pinline));
     }
   };
-  wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(41.6, 1.1, 'thread', 1);
+  wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 0.6, 1.1, 'thread', 1);
 
   // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
   const strut = (a, b, rad) => {
