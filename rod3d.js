@@ -254,8 +254,8 @@ window.rod3d = {
     host = el;
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    // no filmic curve: keeps chosen colours as saturated as the swatch photos
+    renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     scene = new THREE.Scene();
@@ -332,7 +332,7 @@ window.rod3d = {
       const m = mats[p];
       if (c.id !== 'none') m.color.set(c.hex);
       const met = isMetallic(c);
-      m.metalness = met ? 0.45 : 0; m.envMapIntensity = met ? 1.6 : 1; m.roughness = met ? 0.28 : (p.includes('thread') || p === 'pinline' ? 0.45 : 0.25);
+      m.metalness = met ? 0.6 : 0; m.envMapIntensity = met ? 1.3 : 0.55; m.roughness = met ? 0.28 : (p.includes('thread') || p === 'pinline' ? 0.45 : 0.25);
     }
     pinMeshes.forEach(m => { m.visible = state.pinline && state.pinline.id !== 'none'; });
     const g = state.grip;
