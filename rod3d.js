@@ -321,6 +321,7 @@ window.rod3d = {
     });
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
+    this._t = { renderer, camera, controls, scene };   // used by the promo-video capture page
   },
   start() { if (!raf) raf = requestAnimationFrame(loop); resize(); },
   stop() { cancelAnimationFrame(raf); raf = 0; },
