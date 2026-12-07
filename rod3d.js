@@ -79,9 +79,9 @@ function build() {
 
   makeMat('blank', { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
   makeMat('tip', { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
-  makeMat('thread', { roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.15 });
-  makeMat('tipthread', { roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.15 });
-  makeMat('pinline', { roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.15 });
+  makeMat('thread', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 });
+  makeMat('tipthread', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 });
+  makeMat('pinline', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 });
   makeMat('reelseat', { roughness: 0.3, clearcoat: 0.6 });
   makeMat('grip', { roughness: 0.85 });
   const metal = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd1, metalness: 1, roughness: 0.22 });
@@ -246,6 +246,9 @@ function resize() {
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 
+// Thread colours for 3D, calibrated so the rendered wrap matches the swatch photo (2D uses the swatch tone directly)
+const THREAD_3D = {"t101": "#fcfdfd", "t102": "#0c1c36", "t112": "#7c7e82", "t118lg": "#d7dbde", "t172": "#51ad5e", "t202g": "#2d673a", "t103": "#c62e1f", "t104": "#e0682f", "t166": "#843686", "t109": "#6abfd1", "t145": "#92c3e5", "t118b": "#2765b0", "t105": "#f2ee68", "t106": "#0c1f39", "t107": "#deacc6", "t201": "#777773", "t202go": "#746641", "t237": "#775a66", "t203": "#781f17", "t206": "#680c2b", "t207": "#330a39", "t208": "#0a2c5a", "t209": "#2e6176", "t210": "#194227", "t211": "#713b1e", "t212": "#2b1511", "t213": "#241c19", "t301": "#f2ee68", "t302": "#e57e2d", "t303": "#8dc68d", "t304": "#d43b24", "t305": "#dc5273"};
+
 function isMetallic(c) { return /メタリック|マジョーラ/.test(c.cat || ''); }
 
 window.rod3d = {
@@ -329,10 +332,18 @@ window.rod3d = {
     if (!this.ready) return;
     for (const p of ['blank', 'tip', 'thread', 'tipthread', 'reelseat', 'pinline']) {
       const c = state[p]; if (!c) continue;
+      const hex3d = (p.includes('thread') || p === 'pinline') && THREAD_3D[c.id];
       const m = mats[p];
-      if (c.id !== 'none') m.color.set(c.hex);
+      if (c.id !== 'none') m.color.set(hex3d || c.hex);
       const met = isMetallic(c);
-      m.metalness = met ? 0.6 : 0; m.envMapIntensity = met ? 1.3 : 0.55; m.roughness = met ? 0.28 : (p.includes('thread') || p === 'pinline' ? 0.45 : 0.25);
+      const thr = p.includes('thread') || p === 'pinline';
+      if (thr) {
+        // dull thread = matte (almost no white sheen); metallic thread = reflections tinted by its own colour
+        m.metalness = met ? 1 : 0; m.specularIntensity = met ? 1 : 0.15; m.envMapIntensity = met ? 1.1 : 0.5;
+        m.roughness = met ? 0.38 : 0.7; m.clearcoat = 0;
+      } else {
+        m.metalness = met ? 0.6 : 0; m.envMapIntensity = met ? 1.3 : 0.55; m.roughness = met ? 0.28 : 0.25;
+      }
     }
     pinMeshes.forEach(m => { m.visible = state.pinline && state.pinline.id !== 'none'; });
     const g = state.grip;
