@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Units: cm. Rod lies along +X, butt at x=0, tip at x=ROD_LEN.
 const ROD_LEN = 190;
-const GRIP_FRONT_END = 39.6; // blank leaves the carbon front grip here (grip ≈5.8cm)
+const GRIP_FRONT_END = 38.4; // blank leaves the carbon front grip here (grip ≈4.6cm)
 const TIP_START = 150;       // tip color from here to the tip
 const BLANK_R0 = 0.55, BLANK_R1 = 0.1;
 const GUIDES = [58, 77, 94, 109, 123, 136, 148, 159, 169, 178, 185];
