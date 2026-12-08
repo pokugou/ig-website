@@ -557,7 +557,9 @@ var GRIP_COLORS = [
 ];
 
 var SOLID_BLANK_COLORS = BLANK_COLORS.filter(function(c){ return !c.tex; });   // patterns are for the blank only
-var REELSEAT_COLORS = SOLID_BLANK_COLORS;
+var REELSEAT_COLORS = SOLID_BLANK_COLORS.concat([
+  { id:'rs-pg', name:'パールゴールド', hex:'#f1f0ec', img:'swatches/rs-pearlgold.jpg', pearl:'#e8c766', cat:'リールシート専用' },
+]);
 
 // ===== STATE =====
 var activePart = 'blank';
@@ -866,7 +868,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=36"></script>
+<script type="module" src="rod3d.js?v=37"></script>
 <script>
 (function() {
   var three = true;

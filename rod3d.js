@@ -370,6 +370,14 @@ window.rod3d = {
       } else {
         m.metalness = met ? 0.6 : 0; m.envMapIntensity = met ? 1.3 : 0.55; m.roughness = met ? 0.28 : 0.25;
       }
+      if (p === 'reelseat') {
+        // pearl: white body with a gold sheen that shows on the highlights
+        m.sheen = c.pearl ? 1 : 0; if (c.pearl) m.sheenColor.set(c.pearl); m.sheenRoughness = 0.35;
+        m.iridescence = c.pearl ? 0.35 : 0; m.iridescenceIOR = 1.6;
+        m.clearcoat = c.pearl ? 1 : 0.6; m.clearcoatRoughness = c.pearl ? 0.06 : 0;
+        if (c.pearl) { m.metalness = 0.15; m.roughness = 0.3; m.envMapIntensity = 0.9; }
+        m.needsUpdate = true;
+      }
     }
     pinMeshes.forEach(m => { m.visible = state.pinline && state.pinline.id !== 'none'; });
     const g = state.grip;
