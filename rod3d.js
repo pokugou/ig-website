@@ -53,6 +53,16 @@ function corkTexture() {
 }
 const CORK = corkTexture();
 let gripDark = null;
+const PATTERN_TILE = 14;   // cm of blank covered by one pattern tile (texture is 4:1, ≈ circumference tall)
+const patternTex = {};
+function getPattern(url) {
+  if (!patternTex[url]) {
+    const t = new THREE.TextureLoader().load(url, () => { if (window.rod3d && window.rod3d.ready) window.rod3d._kick && window.rod3d._kick(); });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    patternTex[url] = t;
+  }
+  return patternTex[url];
+}
 
 function carbonTexture() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
@@ -209,6 +219,17 @@ function build() {
   tt.position.set(ROD_LEN + 0.3, 0.32, 0); tt.rotation.y = Math.PI / 2;
   add(tube(ROD_LEN - 0.6, ROD_LEN + 0.05, 0.14, 0.14, 16), metal);
 
+  // Blank meshes get UVs from position: u along the rod (one tile = PATTERN_TILE cm), v around it,
+  // so a pattern texture wraps the blank evenly whatever the mesh's point spacing
+  rod.children.forEach((mesh) => {
+    if (mesh.material !== mats.blank) return;
+    const pos = mesh.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uv[i * 2] = pos.getX(i) / PATTERN_TILE;
+      uv[i * 2 + 1] = Math.atan2(pos.getZ(i), pos.getY(i)) / (Math.PI * 2) + 0.5;
+    }
+    mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  });
   return rod;
 }
 
@@ -249,7 +270,7 @@ function resize() {
 // Thread colours for 3D, calibrated so the rendered wrap matches the swatch photo (2D uses the swatch tone directly)
 const THREAD_3D = {"t101": "#fcfdfd", "t102": "#0c1c36", "t112": "#7c7e82", "t118lg": "#d7dbde", "t172": "#51ad5e", "t202g": "#2d673a", "t103": "#c62e1f", "t104": "#e0682f", "t166": "#843686", "t109": "#6abfd1", "t145": "#92c3e5", "t118b": "#2765b0", "t105": "#f2ee68", "t106": "#0c1f39", "t107": "#deacc6", "t201": "#777773", "t202go": "#746641", "t237": "#775a66", "t203": "#781f17", "t206": "#680c2b", "t207": "#330a39", "t208": "#0a2c5a", "t209": "#2e6176", "t210": "#194227", "t211": "#713b1e", "t212": "#2b1511", "t213": "#241c19", "t301": "#f2ee68", "t302": "#e57e2d", "t303": "#8dc68d", "t304": "#d43b24", "t305": "#dc5273"};
 
-function isMetallic(c) { return /メタリック|マジョーラ/.test(c.cat || ''); }
+function isMetallic(c) { return /メタリック|マジョーラ|柄/.test(c.cat || ''); }
 
 window.rod3d = {
   ready: false,
@@ -335,6 +356,11 @@ window.rod3d = {
       const hex3d = (p.includes('thread') || p === 'pinline') && THREAD_3D[c.id];
       const m = mats[p];
       if (c.id !== 'none') m.color.set(hex3d || c.hex);
+      if (p === 'blank') {
+        const tex = c.tex ? getPattern(c.tex) : null;
+        if (m.map !== tex) { m.map = tex; m.needsUpdate = true; }
+        if (tex) m.color.set(0xffffff);
+      }
       const met = isMetallic(c);
       const thr = p.includes('thread') || p === 'pinline';
       if (thr) {

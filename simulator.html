@@ -511,6 +511,7 @@ var BLANK_COLORS = [
   { id:'c015', name:'015 ピンク', hex:'#ef2a8d', img:'swatches/b015.jpg', cat:'フラット蛍光色 ¥9,000UP' },
   { id:'c016', name:'016 オレンジ', hex:'#eb5606', img:'swatches/b016.jpg', cat:'フラット蛍光色 ¥9,000UP' },
   { id:'c017', name:'017 ブルーパープルマジョーラ', hex:'#0a1d4b', img:'swatches/b017.jpg', cat:'マジョーラ色 ¥12,000UP' },
+  { id:'p001', name:'P01 グリーンストローク', hex:'#c4c8c9', img:'swatches/p001.jpg', tex:'patterns/p001.jpg', cat:'柄' },
 ];
 
 var THREAD_COLORS = [
@@ -555,7 +556,8 @@ var GRIP_COLORS = [
   { id:'g-cork',  name:'コルク',   hex:'#c8a274', cat:'グリップ' },
 ];
 
-var REELSEAT_COLORS = BLANK_COLORS;
+var SOLID_BLANK_COLORS = BLANK_COLORS.filter(function(c){ return !c.tex; });   // patterns are for the blank only
+var REELSEAT_COLORS = SOLID_BLANK_COLORS;
 
 // ===== STATE =====
 var activePart = 'blank';
@@ -570,7 +572,8 @@ var state = {
 };
 
 function getColors(part) {
-  if (part === 'blank' || part === 'tip') return { type:'cat', colors: BLANK_COLORS };
+  if (part === 'blank') return { type:'cat', colors: BLANK_COLORS };
+  if (part === 'tip') return { type:'cat', colors: SOLID_BLANK_COLORS };
   if (part === 'thread' || part === 'tipthread') return { type:'cat', colors: THREAD_COLORS };
   if (part === 'reelseat') return { type:'cat', colors: REELSEAT_COLORS };
   if (part === 'pinline') return { type:'cat', colors: PINLINE_COLORS };
@@ -591,6 +594,10 @@ function renderSVG() {
   document.querySelectorAll('.part-layer').forEach(function(el) {
     var c = state[el.dataset.part];
     el.style.backgroundColor = c.id === 'none' ? 'transparent' : c.hex;
+    // patterned blank: tile the pattern along the drawn rods (tile ≈ 4 blank diameters long)
+    el.style.backgroundImage = c.tex ? 'url(' + c.tex + ')' : '';
+    el.style.backgroundSize = c.tex ? '14% auto' : '';
+    el.style.backgroundRepeat = c.tex ? 'repeat' : '';
   });
   if (window.rod3d) window.rod3d.update(state);
 }
@@ -792,6 +799,7 @@ document.getElementById('btn-save').addEventListener('click', function() {
   ctx.fillRect(0, 0, W, H);
   var srcs = parts.map(function(p){ return 'sim-masks/' + p + '.png?v=20'; }).concat(['sim-masks/shade.png?v=20','sim-masks/gloss.png?v=20','rod-diagram@4x.png?v=2']);
   var imgs = srcs.map(function(s){ var i = new Image(); i.src = s; return i; });
+  var texImg = state.blank.tex ? (function(){ var i = new Image(); i.src = state.blank.tex; imgs.push(i); return i; })() : null;
   Promise.all(imgs.map(function(i){ return i.decode(); })).then(function() {
     parts.forEach(function(p, k) {
       var layer = document.createElement('canvas');
@@ -800,6 +808,11 @@ document.getElementById('btn-save').addEventListener('click', function() {
       lc.drawImage(imgs[k], 0, 0, W, H);
       lc.globalCompositeOperation = 'source-in';
       lc.fillStyle = state[p].id === 'none' ? 'rgba(0,0,0,0)' : state[p].hex;
+      if (state[p].tex && texImg) {
+        var pat = lc.createPattern(texImg, 'repeat');
+        var k8 = W * 0.14 / texImg.width; pat.setTransform(new DOMMatrix().scale(k8, k8));
+        lc.fillStyle = pat;
+      }
       lc.fillRect(0, 0, W, H);
       ctx.drawImage(layer, 0, 0, W, H);
     });
@@ -853,7 +866,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=35"></script>
+<script type="module" src="rod3d.js?v=36"></script>
 <script>
 (function() {
   var three = true;
