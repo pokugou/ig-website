@@ -506,52 +506,40 @@
     return hidden;
   }
 
-  // 注文書を撮って、A4に収まらないときは行の切れ目でページを分ける（2ページ目以降は表の見出し付き）。
-  // swapFields() と pdf-capture クラスを付けた状態で呼ぶ。canvas の配列を返す。
+  // 注文書を撮る。行がどれだけ多くても必ずA4 1枚に収める（入らないときは表の文字・行の高さ・備考欄を少しずつ小さくする）。
+  // swapFields() と pdf-capture クラスを付けた状態で呼ぶ。canvas の配列（常に1枚）を返す。
+  function fitOnePage(doc) {
+    var cs = doc.getElementById('sheet');
+    var limit = cs.getBoundingClientRect().width * 281 / 194;   // A4（余白8mm）に入る高さ
+    if (cs.getBoundingClientRect().height <= limit) return;
+    var px = function (v) { return parseFloat(v) || 0; };
+    var cells = Array.prototype.map.call(cs.querySelectorAll('table.items td'), function (td) {
+      var st = doc.defaultView.getComputedStyle(td), d = td.querySelector('div');
+      var ds = d ? doc.defaultView.getComputedStyle(d) : null;
+      return { td: td, h: px(st.height), fs: px(st.fontSize), d: d, dfs: ds && px(ds.fontSize), pt: ds && px(ds.paddingTop), pl: ds && px(ds.paddingLeft) };
+    });
+    var ths = Array.prototype.map.call(cs.querySelectorAll('table.items th'), function (th) { var st = doc.defaultView.getComputedStyle(th); return { el: th, fs: px(st.fontSize), p: px(st.paddingTop) }; });
+    var nb = cs.querySelector('.note-box'), nbMin = nb ? px(doc.defaultView.getComputedStyle(nb).minHeight) : 0;
+    var nd = nb && nb.querySelector('div'), ndFs = nd ? px(doc.defaultView.getComputedStyle(nd).fontSize) : 0;
+    for (var k = 0.95; k >= 0.3; k -= 0.05) {
+      var f = Math.min(1, 0.3 + 0.7 * k);   // 文字は行の高さほどは縮めない（先に行の余白を詰める）
+      cells.forEach(function (c) {
+        var fs = (c.dfs || c.fs) * f;
+        c.td.style.height = Math.max(c.h * k, fs * 1.3) + 'px'; c.td.style.fontSize = (c.fs * f) + 'px';
+        if (c.d) { c.d.style.fontSize = fs + 'px'; c.d.style.padding = '0 ' + c.pl + 'px'; c.d.style.minHeight = '0'; c.d.style.lineHeight = '1.2'; }
+      });
+      ths.forEach(function (t) { t.el.style.fontSize = (t.fs * Math.max(k, 0.7)) + 'px'; t.el.style.padding = (t.p * k) + 'px 0.2rem'; });
+      if (nb) { nb.style.minHeight = (nbMin * k * k) + 'px'; }
+      if (nd) { nd.style.fontSize = (ndFs * Math.max(k, 0.6)) + 'px'; }
+      if (cs.getBoundingClientRect().height <= limit) return;
+    }
+    // ここまで小さくしても入らないときは、PDFに貼るときに全体を縮めて1枚に収める
+  }
   async function captureSheetPages() {
     var hidden = hideSpareRows();
     try {
-      var sheet = document.getElementById('sheet');
-      // 切れ目の位置は、撮影用に描き直された側（幅1000pxのレイアウト）で測る
-      var m = null;
-      var canvas = await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000, onclone: function (doc) {
-        var cs = doc.getElementById('sheet'), b = cs.getBoundingClientRect();
-        var th = cs.querySelector('thead').getBoundingClientRect(), nt = cs.querySelector('.note');
-        m = { w: b.width, head: [th.top - b.top, th.height], note: nt ? nt.getBoundingClientRect().top - b.top : null, cuts: [] };
-        Array.prototype.forEach.call(cs.querySelectorAll('#rows tr'), function (tr) {
-          if (tr.style.display === 'none') return;
-          m.cuts.push(tr.getBoundingClientRect().bottom - b.top);
-        });
-      } });
-      var k = canvas.width / m.w;
-      var pageMax = Math.floor(canvas.width * 281 / 194); // A4（余白8mm）に収まる高さ
-      if (canvas.height <= pageMax * 1.04) return [canvas];
-      var cuts = m.cuts.map(function (v) { return Math.round(v * k); });
-      if (m.note != null) cuts.push(Math.round(m.note * k));
-      var headTop = Math.round(m.head[0] * k), headH = Math.round(m.head[1] * k);
-      function slice(y0, y1, withHead) {
-        var out = document.createElement('canvas');
-        var hh = withHead ? headH : 0;
-        out.width = canvas.width; out.height = hh + (y1 - y0);
-        var ctx = out.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out.width, out.height);
-        if (withHead) ctx.drawImage(canvas, 0, headTop, canvas.width, headH, 0, 0, canvas.width, headH);
-        ctx.drawImage(canvas, 0, y0, canvas.width, y1 - y0, 0, hh, canvas.width, y1 - y0);
-        return out;
-      }
-      var pages = [], y = 0, first = true;
-      while (y < canvas.height - 2) {
-        var room = pageMax - (first ? 0 : headH);
-        var end = canvas.height;
-        if (end - y > room) {
-          end = 0;
-          cuts.forEach(function (c) { if (c > y + 10 && c - y <= room && c > end) end = c; });
-          if (!end) end = Math.min(canvas.height, y + room); // 1行がページより高い（ありえない）ときの保険
-        }
-        pages.push(slice(y, end, !first));
-        y = end; first = false;
-      }
-      return pages;
+      var canvas = await html2canvas(document.getElementById('sheet'), { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000, onclone: fitOnePage });
+      return [canvas];
     } finally {
       hidden.forEach(function (h) { h[0].style.display = h[1]; });
     }
