@@ -463,10 +463,17 @@
     return cw.map(function (v) { return v * 100 / sum; });
   }
   // マスの文字が1行に入らないときは、入るまで文字を小さくする（改行で区切った行はそのまま）
+  var fitCtx = document.createElement('canvas').getContext('2d');
   function fitCell(ta) {
     ta.style.fontSize = '';
-    var base = parseFloat(getComputedStyle(ta).fontSize), size = base, min = Math.max(5, base * 0.35);
-    while (ta.scrollWidth > ta.clientWidth - 3 && size > min) { size -= 0.5; ta.style.fontSize = size + 'px'; }
+    var cs = getComputedStyle(ta), base = parseFloat(cs.fontSize);
+    var avail = ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (!ta.value || avail <= 0) return;
+    fitCtx.font = cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily;
+    var w = 0;
+    ta.value.split('\n').forEach(function (line) { w = Math.max(w, fitCtx.measureText(line).width); });
+    if (w <= avail) return;   // 1行に入っているマスは元の大きさのまま
+    ta.style.fontSize = Math.max(5, base * 0.35, base * avail / w * 0.96) + 'px';   // 入らないマスだけ、入る大きさまで小さくする
   }
   function fitTables() {
     document.querySelectorAll('table.tbl td textarea').forEach(function (ta) { fitCell(ta); grow(ta); });
