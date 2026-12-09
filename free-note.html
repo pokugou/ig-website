@@ -62,7 +62,12 @@
 
   table.tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
   table.tbl td { border: 1.5px solid var(--ink); padding: 0; vertical-align: middle; }
-  table.tbl td textarea { padding: 0.4rem 0.5rem; font-size: 0.95rem; line-height: 1.5; min-height: 2.4em; }
+  table.tbl td textarea { padding: 0.4rem 0.5rem; font-size: 0.95rem; line-height: 1.5; min-height: 2.4em; white-space: pre; overflow: hidden; }
+  table.tbl col.c-rs { width: 1.9rem; }
+  table.tbl tr.align-row td { position: relative; }
+  .cw-grip { position: absolute; top: -2px; right: -9px; width: 16px; height: calc(100% + 4px); cursor: col-resize; touch-action: none; z-index: 2; display: flex; justify-content: center; }
+  .cw-grip::before { content: ''; width: 4px; height: 100%; background: #2a6df4; border-radius: 2px; opacity: 0.55; }
+  .cw-grip:hover::before, .cw-grip.on::before { opacity: 1; }
   table.tbl td.k { background: #111; }
   table.tbl td.k textarea { color: #fff; }
   table.tbl td.k textarea:focus { background: #333; }
@@ -103,6 +108,7 @@
   }
 
   .pdf-capture .sheet { width: 794px; max-width: none; border: none; min-height: 0; }
+  .pdf-capture col.c-rs { display: none; }
   .pdf-capture .toolbar, .pdf-capture .adds, .pdf-capture .hint, .pdf-capture .blk-bar, .pdf-capture tr.align-row, .pdf-capture td.rowsel, .pdf-capture .area-grip, .pdf-capture .im .rz, .pdf-capture .im .xx, .pdf-capture .empty-hint { display: none !important; }
   .pdf-capture .img-area { border: none; background: none; }
   .pdf-capture .im.sel { outline: none; }
@@ -113,6 +119,7 @@
 
   @media print {
     body { background: #fff; padding: 0; }
+    col.c-rs { display: none; }
     .toolbar, .adds, .hint, .blk-bar, tr.align-row, td.rowsel, .area-grip, .im .rz, .im .xx, .empty-hint { display: none !important; }
     .img-area { border: none; background: none; }
     .im.sel { outline: none; }
@@ -136,7 +143,7 @@
     <button type="button" class="secondary" id="btn-save-only">保存のみ</button>
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
-  <p class="hint">下のボタンで「見出し・文章・表・画像」を好きな順に追加できます。各ブロックの↑↓で順番を入れ替え、×で削除。PDFは内容が長い場合、自動で複数ページになります。文章の一部だけ太字・下線にしたいときは、その文字をなぞって選んでから「太字」「下線」を押してください。</p>
+  <p class="hint">下のボタンで「見出し・文章・表・画像」を好きな順に追加できます。各ブロックの↑↓で順番を入れ替え、×で削除。PDFは内容が長い場合、自動で複数ページになります。文章の一部だけ太字・下線にしたいときは、その文字をなぞって選んでから「太字」「下線」を押してください。表の列の幅は、表の上にある青い線を左右にドラッグして変えられます。マスに入りきらない文字は、自動で小さくして1行に収めます。</p>
 
   <div class="sheet" id="sheet">
     <div class="blk head" id="head">
@@ -401,7 +408,7 @@
   function insertAt(b, axis, index) {
     var ncols = b.rows[0].length;
     if (axis === 'r') b.rows.splice(index, 0, new Array(ncols).fill(''));
-    else { b.rows.forEach(function (r) { r.splice(index, 0, ''); }); if (b.align) b.align.splice(index, 0, ''); }
+    else { if (b.cw) { var cw0 = colW(b); cw0.splice(index, 0, 100 / cw0.length); b.cw = cw0; } b.rows.forEach(function (r) { r.splice(index, 0, ''); }); if (b.align) b.align.splice(index, 0, ''); }
     ['cal', 'fill', 'col', 'bld', 'und', 'va'].forEach(function (m) {
       if (!b[m]) return;
       var out = {};
@@ -443,6 +450,49 @@
       var btn = barBtn(a[1], function () { b[key] = a[0]; renderBlocks(); saveDraft(); }, 'al-btn' + (b[key] === a[0] ? ' on' : ''));
       btn.title = { left: '左寄せ', center: '中央寄せ', right: '右寄せ' }[a[0]];
       bar.appendChild(btn);
+    });
+  }
+
+  // ---- 表の列幅（b.cw：各列の幅を％で。合計100）
+  function colW(b) {
+    var n = b.rows[0].length, cw = (b.cw || []).slice(0, n);
+    if (!cw.length) { for (var i = 0; i < n; i++) cw.push(100 / n); return cw; }
+    var avg = cw.reduce(function (a, v) { return a + v; }, 0) / cw.length;
+    while (cw.length < n) cw.push(avg);
+    var sum = cw.reduce(function (a, v) { return a + v; }, 0);
+    return cw.map(function (v) { return v * 100 / sum; });
+  }
+  // マスの文字が1行に入らないときは、入るまで文字を小さくする（改行で区切った行はそのまま）
+  function fitCell(ta) {
+    ta.style.fontSize = '';
+    var base = parseFloat(getComputedStyle(ta).fontSize), size = base, min = Math.max(5, base * 0.35);
+    while (ta.scrollWidth > ta.clientWidth - 3 && size > min) { size -= 0.5; ta.style.fontSize = size + 'px'; }
+  }
+  function fitTables() {
+    document.querySelectorAll('table.tbl td textarea').forEach(function (ta) { fitCell(ta); grow(ta); });
+  }
+  window.addEventListener('resize', fitTables);
+  function bindColGrip(grip, b, ci, tbl) {
+    grip.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      try { grip.setPointerCapture(e.pointerId); } catch (er) {}
+      grip.classList.add('on');
+      var cw = colW(b), x0 = e.clientX, a0 = cw[ci], b0 = cw[ci + 1];
+      var dataW = tbl.getBoundingClientRect().width - (tbl.querySelector('td.rowsel') ? tbl.querySelector('td.rowsel').getBoundingClientRect().width : 0);
+      var cols = tbl.querySelectorAll('col.c-d');
+      function move(ev) {
+        var d = (ev.clientX - x0) / dataW * 100, MIN = 4;
+        d = Math.max(MIN - a0, Math.min(b0 - MIN, d));
+        cw[ci] = a0 + d; cw[ci + 1] = b0 - d;
+        cols[ci].style.width = cw[ci] + '%'; cols[ci + 1].style.width = cw[ci + 1] + '%';
+        tbl.querySelectorAll('td[data-c="' + ci + '"] textarea, td[data-c="' + (ci + 1) + '"] textarea').forEach(function (ta) { fitCell(ta); grow(ta); });
+      }
+      function up() {
+        grip.classList.remove('on');
+        grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+        b.cw = cw.map(function (v) { return Math.round(v * 10) / 10; }); saveDraft();
+      }
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
     });
   }
 
@@ -635,6 +685,8 @@
         });
         bar.appendChild(barBtn('＋行', function () { b.rows.push(b.rows[0].map(function () { return ''; })); renderBlocks(); saveDraft(); }));
         bar.appendChild(barBtn('−行', function () { if (b.rows.length > 1) { b.rows.pop(); if (b.cal) Object.keys(b.cal).forEach(function (k) { if (+k.split(',')[0] >= b.rows.length) delete b.cal[k]; }); if (b.fill) Object.keys(b.fill).forEach(function (k) { if (+k.split(',')[0] >= b.rows.length) delete b.fill[k]; }); ['col', 'bld', 'und', 'va'].forEach(function (m) { if (b[m]) Object.keys(b[m]).forEach(function (k) { if (+k.split(',')[0] >= b.rows.length) delete b[m][k]; }); }); sel = null; renderBlocks(); saveDraft(); } }));
+        var eq = barBtn('列幅をそろえる', function () { delete b.cw; renderBlocks(); saveDraft(); }, 'al-btn'); eq.title = '列の幅をすべて同じに戻す（列幅は表の上の青い線をドラッグで変更）';
+        bar.appendChild(eq);
         bar.appendChild(barBtn('＋列', function () { b.rows.forEach(function (r) { r.push(''); }); renderBlocks(); saveDraft(); }));
         bar.appendChild(barBtn('−列', function () { if (b.rows[0].length > 1) { b.rows.forEach(function (r) { r.pop(); }); if (b.align) b.align.length = b.rows[0].length; if (b.cal) Object.keys(b.cal).forEach(function (k) { if (+k.split(',')[1] >= b.rows[0].length) delete b.cal[k]; }); if (b.fill) Object.keys(b.fill).forEach(function (k) { if (+k.split(',')[1] >= b.rows[0].length) delete b.fill[k]; }); ['col', 'bld', 'und', 'va'].forEach(function (m) { if (b[m]) Object.keys(b[m]).forEach(function (k) { if (+k.split(',')[1] >= b.rows[0].length) delete b[m][k]; }); }); sel = null; renderBlocks(); saveDraft(); } }));
       }
@@ -658,6 +710,10 @@
       } else if (b.type === 'table') {
         var tbl = document.createElement('table'); tbl.className = 'tbl' + (b.header ? ' hdr' : '');
         if (!b.align) b.align = [];
+        var cg = document.createElement('colgroup'), cwv = colW(b);
+        var c0 = document.createElement('col'); c0.className = 'c-rs'; cg.appendChild(c0);
+        cwv.forEach(function (w) { var c = document.createElement('col'); c.className = 'c-d'; c.style.width = w + '%'; cg.appendChild(c); });
+        tbl.appendChild(cg);
         var arow = document.createElement('tr'); arow.className = 'align-row';
         var gap = document.createElement('td'); gap.className = 'rowsel'; arow.appendChild(gap);
         b.rows[0].forEach(function (_, ci) {
@@ -673,7 +729,9 @@
             if (b.cal) Object.keys(b.cal).forEach(function (k) { if (+k.split(',')[1] === ci) delete b.cal[k]; });
             renderBlocks(); saveDraft();
           });
-          td.appendChild(sl); arow.appendChild(td);
+          td.appendChild(sl);
+          if (ci < b.rows[0].length - 1) { var gp = document.createElement('div'); gp.className = 'cw-grip'; gp.title = '左右にドラッグして列の幅を変える'; bindColGrip(gp, b, ci, tbl); td.appendChild(gp); }
+          arow.appendChild(td);
         });
         tbl.appendChild(arow);
         b.rows.forEach(function (r, ri) {
@@ -694,7 +752,7 @@
             if (colv) cta.style.color = colv;
             cta.style.fontWeight = isBold(b, ri, ci) ? '700' : '400';
             if (isUnder(b, ri, ci)) cta.style.textDecoration = 'underline';
-            cta.addEventListener('input', function () { b.rows[ri][ci] = cta.value; grow(cta); saveDraft(); });
+            cta.addEventListener('input', function () { b.rows[ri][ci] = cta.value; fitCell(cta); grow(cta); saveDraft(); });
             cta.addEventListener('keydown', cellKey);
             cta.addEventListener('focus', function () { setSel(b, ri, ci, ri, ci); });
             cta.addEventListener('mousedown', function (e) {
@@ -714,6 +772,7 @@
       blocksEl.appendChild(wrap);
     });
     blocksEl.querySelectorAll('textarea').forEach(grow);
+    fitTables();
     paintSel();
     layoutAreas();
   }
@@ -858,8 +917,8 @@
       var cs = getComputedStyle(el);
       var o = document.createElement('div');
       o.textContent = text || ' ';
-      var inline = !!el.closest('.head-meta');
-      o.style.cssText = 'font-family:inherit;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';text-decoration:' + (cs.textDecorationLine === 'underline' ? 'underline' : 'none') + ';color:' + cs.color + ';text-align:' + cs.textAlign + ';padding:' + cs.padding + ';line-height:' + cs.lineHeight + ';white-space:pre-wrap;word-break:break-word;' + (inline ? 'display:inline-block;width:auto;' : 'width:100%;') + 'min-height:' + (el.tagName === 'TEXTAREA' ? cs.minHeight : '0') + ';';
+      var inline = !!el.closest('.head-meta'), inTbl = !!el.closest('table.tbl');
+      o.style.cssText = 'font-family:inherit;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';text-decoration:' + (cs.textDecorationLine === 'underline' ? 'underline' : 'none') + ';color:' + cs.color + ';text-align:' + cs.textAlign + ';padding:' + cs.padding + ';line-height:' + cs.lineHeight + ';white-space:' + (inTbl ? 'pre;overflow:hidden' : 'pre-wrap;word-break:break-word') + ';' + (inline ? 'display:inline-block;width:auto;' : 'width:100%;') + 'min-height:' + (el.tagName === 'TEXTAREA' ? cs.minHeight : '0') + ';';
       var prev = el.style.display;
       el.style.display = 'none';
       el.insertAdjacentElement('afterend', o);
@@ -938,6 +997,7 @@
     document.body.classList.add('pdf-capture');
     selectImg(null);
     layoutAreas();
+    fitTables();   // PDFの幅で、表のマスの文字を1行に収め直す
     var swaps = swapFields();
     try {
       var sheet = document.getElementById('sheet');
