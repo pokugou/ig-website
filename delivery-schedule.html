@@ -131,7 +131,7 @@
     <div class="sel-bar"><button type="button" id="btn-del-sel" disabled>選択した行を削除</button><span id="sel-count">左のチェックで行を選べます</span></div>
     <div class="tbl-wrap">
       <table class="dl" id="dl">
-        <thead><tr><th class="sel-cell"><input type="checkbox" id="sel-all" title="すべて選ぶ"></th><th>顧客名</th><th>アイテム</th><th>本数</th><th>希望納期</th><th>返答納期</th><th>備考</th><th class="ctl-cell"></th></tr></thead>
+        <thead><tr><th class="sel-cell"><input type="checkbox" id="sel-all" title="すべて選ぶ"></th><th>顧客名</th><th>アイテム</th><th>本数</th><th>出荷希望日</th><th>返答納期</th><th>備考</th><th class="ctl-cell"></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -296,7 +296,7 @@
   });
 
   /* ---------- 生産スケジュールとの連動 ---------- */
-  // 対応：顧客名＝顧客名／アイテム＝アイテム／本数＝本数／希望納期＝出荷希望日／返答納期＝返答納期／備考＝概要
+  // 対応：顧客名＝顧客名／アイテム＝アイテム／本数＝本数／出荷希望日＝出荷希望日／返答納期＝返答納期／備考＝概要
   function rowVals(tr) { return Array.prototype.map.call(tr.querySelectorAll('td:not(.ctl-cell) textarea'), function (t) { return t.value; }); }
   function setVals(tr, v) { var ta = tr.querySelectorAll('td:not(.ctl-cell) textarea'); [0, 1, 2, 3, 4, 5].forEach(function (i) { ta[i].value = v[i]; grow(ta[i]); }); }
   function fromSchedule(s) { return [s.customer || '', s.item || '', s.qty == null ? '' : String(s.qty), s.date || '', s.confirmed || '', s.note || '']; }
