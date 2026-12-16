@@ -511,7 +511,6 @@ var BLANK_COLORS = [
   { id:'c015', name:'015 ピンク', hex:'#ef2a8d', img:'swatches/b015.jpg', cat:'フラット蛍光色 ¥9,000UP' },
   { id:'c016', name:'016 オレンジ', hex:'#eb5606', img:'swatches/b016.jpg', cat:'フラット蛍光色 ¥9,000UP' },
   { id:'c017', name:'017 ブルーパープルマジョーラ', hex:'#0a1d4b', img:'swatches/b017.jpg', cat:'マジョーラ色 ¥12,000UP' },
-  { id:'p001', name:'P01 グリーンストローク', hex:'#c4c8c9', img:'swatches/p001.jpg', tex:'patterns/p001.jpg', cat:'柄' },
 ];
 
 var THREAD_COLORS = [
@@ -557,9 +556,7 @@ var GRIP_COLORS = [
 ];
 
 var SOLID_BLANK_COLORS = BLANK_COLORS.filter(function(c){ return !c.tex; });   // patterns are for the blank only
-var REELSEAT_COLORS = SOLID_BLANK_COLORS.concat([
-  { id:'rs-pg', name:'パールゴールド', hex:'#f1f0ec', img:'swatches/rs-pearlgold.jpg', pearl:'#e8c766', cat:'リールシート専用' },
-]);
+var REELSEAT_COLORS = SOLID_BLANK_COLORS;
 
 // ===== STATE =====
 var activePart = 'blank';
