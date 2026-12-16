@@ -62,7 +62,20 @@
   .row input, .row textarea { width: 100%; border: none; font-family: inherit; font-size: 0.85rem; padding: 0.15rem 0.1rem; background: transparent; }
   .row input:focus, .row textarea:focus { outline: none; background: #fff8e0; }
 
-  .rod-svg-wrap { border: 1px solid var(--line2); margin-top: 0.6rem; padding: 0.4rem; }
+  .rod-svg-wrap { border: 1px solid var(--line2); padding: 0.4rem; overflow-x: auto; }
+  .rod-section { margin-bottom: 1rem; }
+  /* 図の数字を入れるところ（PDF・印刷には出さない） */
+  .rod-set { border: 1px solid var(--line2); border-top: none; background: #fafaf8; padding: 0.6rem 0.8rem 0.8rem; }
+  .rod-set h4 { font-size: 0.72rem; font-weight: 700; margin: 0.5rem 0 0.35rem; display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+  .rod-set .fs { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); gap: 0.45rem 0.7rem; }
+  .rod-set label { font-size: 0.66rem; font-weight: 700; color: var(--sub); display: block; }
+  .rod-set .wide { grid-column: span 3; }
+  .rod-set input, .rod-set select { display: block; width: 100%; font-family: inherit; font-size: 0.88rem; color: var(--ink); border: 1px solid var(--line2); background: #fff; padding: 0.3rem 0.45rem; border-radius: 0; height: 2.1rem; }
+  .rod-set input:focus, .rod-set select:focus { outline: none; border-color: var(--red); background: #fff8e0; }
+  .rod-set .sample { font-family: inherit; font-size: 0.7rem; font-weight: 700; padding: 0.25rem 0.7rem; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .rod-set .sample:hover { border-color: var(--ink); }
+  .rod-set .warn { color: var(--red); font-size: 0.72rem; font-weight: 700; margin-top: 0.4rem; }
+  .rod-set .warn:empty { display: none; }
   .rod-svg { width: 100%; height: auto; display: block; }
 
   .notes-list { display: flex; flex-direction: column; gap: 0.35rem; }
@@ -93,7 +106,8 @@
   .pt-del { border: none; background: none; color: var(--sub); cursor: pointer; font-size: 0.85rem; justify-content: center; width: 100%; }
   .pt-del:hover { color: var(--red); }
 
-  .remarks-box { margin: 0.8rem 0 1.2rem; }
+  .remarks-title { margin-top: 1rem; }
+  .remarks-box { margin: 0 0 1.2rem; }
 
   .summary-grid { border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); }
   .sg-row { display: grid; grid-template-columns: 6em 1fr 6em 1fr; }
@@ -118,11 +132,14 @@
     .header-info-grid { grid-template-columns: 1fr 1fr; }
     .pt-row { grid-template-columns: 2em 1fr 1fr 2em 1fr 1.4em; }
     .row { grid-template-columns: 8em 1fr; }
+    body:not(.pdf-capture) .rod-svg { width: 860px; }
+    .rod-set .fs { grid-template-columns: 1fr 1fr; }
+    .rod-set .wide { grid-column: 1 / -1; }
   }
 
   @media print {
     body { background: #fff; padding: 0; }
-    .toolbar, .toolbar-hint, .add-sheet-bar, .top-links { display: none; }
+    .toolbar, .toolbar-hint, .add-sheet-bar, .top-links, .rod-set { display: none; }
     .sheets { max-width: 100%; gap: 0; }
     .sheet { border: none; padding: 0.4cm 0.6cm; }
     .sheet + .sheet { page-break-before: always; }
@@ -131,7 +148,34 @@
     @page { size: A4 landscape; margin: 1cm; }
   }
 
-  .pdf-capture .sheet-remove, .pdf-capture .note-del, .pdf-capture .pt-del, .pdf-capture .add-note-btn, .pdf-capture .add-part-btn { display: none; }
+  .pdf-capture .rod-set, .pdf-capture .sheet-remove, .pdf-capture .note-del, .pdf-capture .pt-del, .pdf-capture .add-note-btn, .pdf-capture .add-part-btn { display: none; }
+  /* PDFは、用紙の大きさに関係なくいつもA4横に合う並びで作る */
+  .pdf-capture .sheets { width: 1350px; max-width: none; margin: 0; }
+  .pdf-capture .sheet { border: none; padding: 0.8rem 1rem; }
+  .pdf-capture .sheet-title { margin: 0 0 0.6rem; padding-bottom: 0.3rem; }
+  .pdf-capture .title-block { grid-template-columns: 1.5fr 1fr; padding: 0.35rem 0.8rem; margin-bottom: 0.8rem; }
+  .pdf-capture .title-left { flex-direction: row; align-items: baseline; gap: 1.2rem; }
+  .pdf-capture .main-grid { grid-template-columns: 1fr 2.2fr; gap: 1.2rem; }
+  .pdf-capture .table-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.2rem; align-items: start; }
+  .pdf-capture .remarks-title { margin-top: 0; }
+  .pdf-capture .header-info-grid { grid-template-columns: repeat(3, 1fr); }
+  .pdf-capture .pt-row { grid-template-columns: 2.4em 1.2fr 1.5fr 2.4em 1fr; }
+  .pdf-capture .pt-row > div:last-child { display: none; }
+  .pdf-capture .rod-section, .section { margin-bottom: 0.8rem; }
+  .pdf-capture .rod-svg-wrap { overflow: visible; }
+  @media print {
+    .sheet-title { margin: 0 0 0.6rem; padding-bottom: 0.3rem; }
+    .title-block { grid-template-columns: 1.5fr 1fr; padding: 0.35rem 0.8rem; margin-bottom: 0.8rem; }
+    .title-left { flex-direction: row; align-items: baseline; gap: 1.2rem; }
+    .main-grid { grid-template-columns: 1fr 2.2fr; gap: 1.2rem; }
+    .table-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.2rem; align-items: start; }
+    .remarks-title { margin-top: 0; }
+    .header-info-grid { grid-template-columns: repeat(3, 1fr); }
+    .pt-row { grid-template-columns: 2.4em 1.2fr 1.5fr 2.4em 1fr; }
+    .pt-row > div:last-child { display: none; }
+    .rod-section, .section { margin-bottom: 0.8rem; }
+    .rod-svg-wrap { overflow: visible; }
+  }
 </style>
 </head>
 <body>
@@ -151,7 +195,7 @@
       <button type="button" id="btn-print">印刷</button>
     </div>
   </div>
-  <p class="toolbar-hint">各項目はクリックしてそのまま書き換えられます。「ガイド位置」を編集するとブランク図の目盛りが自動で更新されます。部品行・注記行は＋で追加、行末の×で削除できます。</p>
+  <p class="toolbar-hint">各項目はクリックしてそのまま書き換えられます。図の下の欄に数字を入れると、竿の図と寸法線が自動で描き直されます（入力欄はPDFには出ません）。部品行・注記行は＋で追加、行末の×で削除できます。</p>
 
   <div class="sheets" id="sheets">
   <div class="sheet">
@@ -178,15 +222,38 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       </div>
     </div>
 
+    <div class="section rod-section">
+      <div class="section-title">竿の図面</div>
+      <div class="rod-svg-wrap"><svg class="rod-svg" viewBox="0 0 1200 372"></svg></div>
+      <div class="rod-set">
+        <h4>竿全体（上の図）<button type="button" class="sample">見本の寸法を入れる（ベイト・全長1750）</button></h4>
+        <div class="fs">
+          <label>全長 mm<input type="text" data-k="total" value="1890" inputmode="decimal"></label>
+          <label class="wide">ガイド間隔 mm（先端から順に、カンマ区切り）<input type="text" data-k="gaps" value="140,160,180,200,240"></label>
+          <label>ダブルフットの数（元側から）<input type="text" data-k="dbl" value="3" inputmode="decimal"></label>
+          <label>白い穂先の長さ mm<input type="text" data-k="tipLen" value="" inputmode="decimal"></label>
+          <label>糸の色を変える数（トップから）<input type="text" data-k="tipN" value="" inputmode="decimal"></label>
+          <label>その糸の色<select data-k="tipColor"><option>黒</option><option selected>赤</option><option>白</option><option>銀</option><option>金</option><option>青</option><option>緑</option><option>黄</option><option>オレンジ</option><option>ピンク</option><option>紫</option></select></label>
+          <label>ほかの糸の色<select data-k="wrap"><option>黒</option><option>赤</option><option>白</option><option>銀</option><option>金</option><option>青</option><option>緑</option><option>黄</option><option>オレンジ</option><option>ピンク</option><option>紫</option></select></label>
+          <label>飾り巻きの位置 mm（竿の継ぎ目側から）<input type="text" data-k="rings" value="80,180"></label>
+        </div>
+        <h4>手元（下の図）</h4>
+        <div class="fs">
+          <label>リールシート<select data-k="seat"><option>ベイト</option><option selected>スピニング</option></select></label>
+          <label>シート前の糸巻き mm<input type="text" data-k="g1" value="15" inputmode="decimal"></label>
+          <label>前のリング mm<input type="text" data-k="g2" value="3" inputmode="decimal"></label>
+          <label>リールシート mm<input type="text" data-k="g3" value="126" inputmode="decimal"></label>
+          <label>シート後ろのグリップ mm<input type="text" data-k="g4" value="35" inputmode="decimal"></label>
+          <label>シート後端〜竿尻 mm<input type="text" data-k="g5" value="380" inputmode="decimal"></label>
+          <label>リアグリップ mm<input type="text" data-k="g6" value="80" inputmode="decimal"></label>
+          <label>エンドキャップ mm<input type="text" data-k="g7" value="12" inputmode="decimal"></label>
+        </div>
+        <p class="warn"></p>
+      </div>
+    </div>
+
     <div class="main-grid">
       <div class="diagram-col">
-
-        <div class="section">
-          <div class="section-title">ブランク・ガイド配置</div>
-          <div class="row"><label>全長(mm)</label><input type="text" class="f-total-len" value="1890"></div>
-          <div class="row"><label>ガイド位置(mm・先端からカンマ区切り)</label><input type="text" class="f-guide-pos" value="140,160,180,200,240"></div>
-          <div class="rod-svg-wrap"><svg class="rod-svg" viewBox="0 0 760 90"></svg></div>
-        </div>
 
         <div class="section">
           <div class="section-title">巻き仕様・注記</div>
@@ -215,6 +282,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       </div>
 
       <div class="table-col">
+       <div class="tc-a">
 
         <div class="header-info-grid">
           <div class="meta-item"><label>NO.</label><input type="text" class="f-no" value="1"></div>
@@ -240,7 +308,9 @@ Line(PE):~4 product by GZ JAPAN</textarea>
         </div>
         <button type="button" class="add-part-btn">＋ 部品行を追加</button>
 
-        <div class="section-title" style="margin-top:1rem">備考</div>
+       </div>
+       <div class="tc-b">
+        <div class="section-title remarks-title">備考</div>
         <div class="memo-box remarks-box"><textarea class="f-remarks" rows="2"></textarea></div>
 
         <div class="section-title">仕様サマリー</div>
@@ -265,6 +335,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
             <div class="sg-label">製品CODE</div><div class="sg-value"><input type="text" value="GTL-62ULB"></div>
           </div>
         </div>
+       </div>
 
       </div>
     </div>
@@ -288,25 +359,144 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
 
+  /* ---------- 竿の図面 ---------- */
+  var COLORS = { '黒': '#2b2b2b', '赤': '#ea4a3d', '白': '#ffffff', '銀': '#b9bcc0', '金': '#c9a227', '青': '#2b62c9', '緑': '#2f8f4e', '黄': '#f2cf1d', 'オレンジ': '#f08a24', 'ピンク': '#ee6fa5', '紫': '#7a4bb0' };
+  var ROD_GRIP = { seat: 'スピニング', g1: '15', g2: '3', g3: '126', g4: '35', g5: '380', g6: '80', g7: '12' };
+  var ROD_BLANK = Object.assign({ total: '', gaps: '', dbl: '3', tipLen: '', tipN: '', tipColor: '赤', wrap: '黒', rings: '80,180' }, ROD_GRIP);
+  var ROD_SAMPLE = { total: '1750', gaps: '35,40,45,50,60,80,105,130,160,210', dbl: '3', tipLen: '230', tipN: '5', tipColor: '赤', wrap: '黒', rings: '80,180', seat: 'ベイト', g1: '15', g2: '3', g3: '126', g4: '35', g5: '380', g6: '80', g7: '12' };
+  function half(v) { return String(v == null ? '' : v).replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
+  function mm(v) { var n = parseFloat(half(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+  function mmList(v) { return half(v).split(/[,、，\s\/]+/).map(mm).filter(function (n) { return n > 0; }); }
+  function getRod(sheet) { var o = {}; sheet.querySelectorAll('.rod-set [data-k]').forEach(function (e) { o[e.dataset.k] = e.value; }); return o; }
+  function setRod(sheet, o) { sheet.querySelectorAll('.rod-set [data-k]').forEach(function (e) { var v = o[e.dataset.k]; e.value = v != null ? v : (ROD_BLANK[e.dataset.k] || ''); }); }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  var rodUid = 0;
+
   function renderRodSvg(sheet) {
-    var svg = sheet.querySelector('.rod-svg');
-    var totalLen = parseFloat(sheet.querySelector('.f-total-len').value) || 0;
-    var posRaw = sheet.querySelector('.f-guide-pos').value;
-    var positions = posRaw.split(',').map(function(s){ return parseFloat(s.trim()); }).filter(function(n){ return !isNaN(n); });
-    var W = 760, H = 110, padL = 20, padR = 20;
-    var maxPos = Math.max(totalLen, positions.length ? Math.max.apply(null, positions) : 0, 1);
-    var scale = (W - padL - padR) / maxPos;
-    var html = '';
-    html += '<line x1="' + padL + '" y1="35" x2="' + (padL + totalLen * scale) + '" y2="35" stroke="#111" stroke-width="2"/>';
-    var rowY = [55, 72, 89];
-    positions.forEach(function(p, i){
-      var x = padL + p * scale;
-      var row = i % rowY.length;
-      html += '<line x1="' + x + '" y1="25" x2="' + x + '" y2="' + (rowY[row] - 8) + '" stroke="#cc2200" stroke-width="1.2"/>';
-      html += '<text x="' + x + '" y="' + rowY[row] + '" font-size="9" text-anchor="middle" fill="#555">' + p + '</text>';
-    });
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    svg.innerHTML = html;
+    var svg = sheet.querySelector('.rod-svg'), d = getRod(sheet), PINK = '#e0246e', h = '', warn = [];
+    var uid = svg.dataset.uid || (svg.dataset.uid = 'r' + (++rodUid));
+    function rect(x, y, w, ht, fill, extra) { if (w > 0 && ht > 0) h += '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(ht) + '" fill="' + fill + '" ' + (extra || '') + '/>'; }
+    function line(x1, y1, x2, y2, c, w) { h += '<line x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '" stroke="' + (c || PINK) + '" stroke-width="' + (w || 1) + '"/>'; }
+    function path(pts, fill, extra) { h += '<path d="' + pts + '" fill="' + fill + '" ' + (extra || '') + '/>'; }
+    function text(x, y, t, size) { h += '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + (size || 14) + '" text-anchor="middle" fill="' + PINK + '" font-family="Noto Sans JP, Hiragino Sans, sans-serif">' + esc(t) + '</text>'; }
+    function fitText(x, y, t, room, size) { text(x, y, t, Math.max(7, Math.min(size || 14, room / (String(t).length * 0.6)))); }
+    function dim(x1, x2, y, t) {   // 両矢印の寸法線
+      line(x1, y, x2, y);
+      if (x2 - x1 > 16) {
+        path('M' + r1(x1) + ' ' + y + 'l6 -2.5v5z', PINK); path('M' + r1(x2) + ' ' + y + 'l-6 -2.5v5z', PINK);
+      }
+      if (x2 - x1 < 14) text((x1 + x2) / 2, y + 14, t, 12);   // せまいところは線の下に書く
+      else fitText((x1 + x2) / 2, y - 5, t, x2 - x1 - 2);
+    }
+    h += '<defs>' +
+      '<linearGradient id="' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1d1d"/><stop offset=".35" stop-color="#6a6a6a"/><stop offset=".6" stop-color="#3a3a3a"/><stop offset="1" stop-color="#161616"/></linearGradient>' +
+      '<linearGradient id="' + uid + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#777"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#c4c4c4"/><stop offset="1" stop-color="#666"/></linearGradient>' +
+      '<linearGradient id="' + uid + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset=".4" stop-color="#434343"/><stop offset="1" stop-color="#1b1b1b"/></linearGradient>' +
+      '<linearGradient id="' + uid + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3b3b"/><stop offset=".45" stop-color="#9a9a9a"/><stop offset="1" stop-color="#333"/></linearGradient></defs>';
+    var BL = 'url(#' + uid + 'b)', SV = 'url(#' + uid + 's)', GR = 'url(#' + uid + 'g)', CB = 'url(#' + uid + 'c)';
+    var model = sheet.querySelector('.f-model').value.trim();
+    if (model) h += '<text x="20" y="24" font-size="19" fill="#111" font-family="Noto Sans JP, Hiragino Sans, sans-serif">' + esc(model) + '</text>';
+
+    var g = [1, 2, 3, 4, 5, 6, 7].map(function (n) { return mm(d['g' + n]); });
+    var grip = g[0] + g[1] + g[2] + g[4], total = mm(d.total), gaps = mmList(d.gaps);
+    var sum = gaps.reduce(function (a, b) { return a + b; }, 0);
+
+    /* ===== 上：竿全体（先端〜手元の手前） ===== */
+    var L = total > grip ? total - grip : total;
+    if (total && total <= grip) warn.push('全長が手元の長さ（' + r1(grip) + 'mm）より短くなっています。');
+    if (sum > L) { if (total) warn.push('ガイド間隔の合計（' + r1(sum) + 'mm）が、手元を除いた長さ（' + r1(L) + 'mm）を超えています。'); L = sum * 1.05; }
+    if (L > 0) {
+      var X0 = 24, X1 = 1176, k = (X1 - X0) / L, Y = 108, DY = 48;
+      var X = function (v) { return X0 + v * k; }, hw = function (v) { return 1.7 + 3 * Math.min(1, v / L); };
+      var poly = function (a, b, fill, extra) { path('M' + r1(X(a)) + ' ' + r1(Y - hw(a)) + 'L' + r1(X(b)) + ' ' + r1(Y - hw(b)) + 'V' + r1(Y + hw(b)) + 'L' + r1(X(a)) + ' ' + r1(Y + hw(a)) + 'z', fill, extra); };
+      var tip = Math.min(mm(d.tipLen), L);
+      if (tip < L) poly(tip, L, BL);
+      if (tip > 0) poly(0, tip, '#fff', 'stroke="#aaa" stroke-width="0.7"');
+      var wrapAt = function (x, w, c, fwd) {   // 糸巻き（x から w の長さ。fwd=ガイド側が厚い向き）
+        var v = (x - X0) / k, t = hw(Math.max(0, v)) + 1.1, up = 2.2, a = fwd ? up : 0, b = fwd ? 0 : up, light = c === '#ffffff';
+        path('M' + r1(x) + ' ' + r1(Y - t - a) + 'L' + r1(x + w) + ' ' + r1(Y - t - b) + 'V' + r1(Y + t) + 'H' + r1(x) + 'z', c, light ? 'stroke="#999" stroke-width="0.6"' : '');
+        line(x, Y + t * 0.35, x + w, Y + t * 0.35, light ? '#bbb' : '#fff', 0.9);
+      };
+      var ring = function (x, y, len, w) { h += '<line x1="' + r1(x) + '" y1="' + r1(y) + '" x2="' + r1(x - len * 0.5) + '" y2="' + r1(y - len) + '" stroke="#2b2b2b" stroke-width="' + r1(w) + '" stroke-linecap="round"/>'; };
+      var main = COLORS[d.wrap] || COLORS['黒'], tipC = COLORS[d.tipColor] || COLORS['赤'], tipN = Math.round(mm(d.tipN)), dbl = Math.round(mm(d.dbl)), n = gaps.length;
+      // 飾り巻き（継ぎ目側から）
+      mmList(d.rings).forEach(function (v, i) { if (v < L - sum) { var w = i === 0 ? 15 : 9, t = hw(L - v) + 1.2; rect(X(L - v) - w / 2, Y - t, w, t * 2, main, main === '#ffffff' ? 'stroke="#999" stroke-width="0.6"' : ''); } });
+      // トップガイド
+      var first = gaps.length ? gaps[0] * k : 60, tw = Math.min(17, first * 0.45);
+      ring(X0 + 4, Y - 3, 8, 2.4); line(X0 + 3, Y - 4, X0 + Math.min(12, first * 0.3), Y - 1, '#555', 1.2);
+      wrapAt(X0 + Math.min(12, first * 0.3), tw, tipN > 0 ? tipC : main, true);
+      // ガイド
+      var pos = 0;
+      gaps.forEach(function (gp, i) {
+        pos += gp;
+        var x = X(pos), next = i + 1 < n ? gaps[i + 1] * k : 80, isD = i >= n - dbl, c = i + 1 < tipN ? tipC : main;
+        var t = hw(pos), size = 9 + 9 * Math.pow((i + 1) / n, 2);
+        if (isD) {
+          var w = Math.min(17, next * 0.3, gp * k * 0.35), gapW = Math.min(17, next * 0.3);
+          wrapAt(x - w, w, c, false); wrapAt(x + gapW, w, c, true);
+          var rx = x + gapW * 0.45, ry = Y - t - 3;
+          line(x + gapW + 2, Y - t - 2, rx - size * 0.15, ry - size * 0.4, '#2b2b2b', 1.8); line(x, Y - t - 1, rx, ry - 1, '#2b2b2b', 1.4);
+          ring(rx, ry, size, 2.8);
+        } else {
+          var w1 = Math.min(17, next * 0.5);
+          line(x + 2, Y - t - 2, x - 3, Y - t - 5, '#2b2b2b', 1.5); ring(x - 2, Y - t - 4, size, 2.8);
+          wrapAt(x, w1, c, true);
+        }
+      });
+      // 寸法線
+      line(X0, DY, X1, DY); line(X0, DY - 4, X0, Y + 6); line(X1, DY - 18, X1, Y - 6);
+      pos = 0;
+      gaps.forEach(function (gp) { var a = X(pos), b = X(pos + gp); pos += gp; line(b, DY, b, Y - 8); fitText((a + b) / 2, DY + 19, String(r1(gp)), b - a - 8); });
+    }
+
+    /* ===== 下：手元の拡大図 ===== */
+    if (grip > 0 && g[2] > 0) {
+      var GX0 = 520, GX1 = 1176, q = (GX1 - GX0) / grip, C = 198, v = 1.3;   // q=横の倍率 v=太さの倍率
+      var P = function (m) { return GX0 + m * q; };
+      var xA = P(0), xB = P(g[0]), xC = P(g[0] + g[1]), xD = P(g[0] + g[1] + g[2]), xE = P(g[0] + g[1] + g[2] + g[3]), xZ = P(grip);
+      var cap = Math.min(g[6] * q, xZ - xE), xCap = xZ - cap, xR = Math.max(xE, xCap - g[5] * q);
+      if (g[3] + g[5] + g[6] > g[4]) warn.push('シート後ろ・リアグリップ・エンドキャップの合計が「シート後端〜竿尻」を超えています。');
+      var tr = function (x, w) { var t = 7.2 * v, m = COLORS[d.wrap] || COLORS['黒']; rect(x, C - t, w, t * 2, m, m === '#ffffff' ? 'stroke="#999" stroke-width="0.6"' : ''); line(x, C + t * 0.45, x + w, C + t * 0.45, m === '#ffffff' ? '#bbb' : '#fff', 1.4); };
+      // ブランク
+      rect(xE, C - 6.6 * v, xCap - xE, 13.2 * v, BL);
+      tr(xA, xB - xA); rect(xB, C - 8.5 * v, xC - xB, 17 * v, SV);
+      if (xR - xE > 12) { var tw2 = Math.min(17 * q, (xR - xE - 8) / 2); tr(xE + 4, tw2); tr(xR - 4 - tw2, tw2); rect(xE, C - 7.6 * v, 4, 15.2 * v, SV); rect(xR - 4, C - 7.6 * v, 4, 15.2 * v, SV); }
+      // リールシート（長さに合わせて横に伸び縮み）
+      var S = xD - xC, sx = function (t) { return r1(xC + S * t); }, sy = function (m) { return r1(C + m * v); };
+      var M = function (a) { return a.map(function (o, i) { return (i ? 'L' : 'M') + sx(o[0]) + ' ' + sy(o[1]); }).join('') + 'z'; };
+      path(M([[0, -9], [0.015, -11], [0.04, -10], [0.04, 10], [0.015, 11], [0, 9]]), GR);
+      rect(sx(0.036), sy(-14), S * 0.03, 28 * v, SV, 'rx="2"');
+      rect(sx(0.062), sy(-15), S * 0.16, 30 * v, CB);
+      for (var cx = 0; cx < 9; cx++) line(+sx(0.066 + cx * 0.0175), sy(-14.5), +sx(0.066 + cx * 0.0175), sy(14.5), 'rgba(0,0,0,0.28)', 1);
+      var body = 'M' + sx(0.226) + ' ' + sy(-14) + 'L' + sx(0.356) + ' ' + sy(-18.2) + 'V' + sy(-11.8) + 'L' + sx(0.46) + ' ' + sy(-11.4) + 'L' + sx(0.48) + ' ' + sy(-9.9) + 'H' + sx(0.70);
+      if (d.seat === 'ベイト') {
+        body += 'L' + sx(0.81) + ' ' + sy(-18.2) + 'Q' + sx(0.87) + ' ' + sy(-17) + ' ' + sx(0.92) + ' ' + sy(-15.6) + 'L' + sx(1) + ' ' + sy(-16.2) + 'V' + sy(17.4) +
+          'H' + sx(0.935) + 'Q' + sx(0.917) + ' ' + sy(18) + ' ' + sx(0.918) + ' ' + sy(22) + 'L' + sx(0.92) + ' ' + sy(39) + 'Q' + sx(0.91) + ' ' + sy(43) + ' ' + sx(0.895) + ' ' + sy(39) +
+          'Q' + sx(0.865) + ' ' + sy(22) + ' ' + sx(0.81) + ' ' + sy(11.8) + 'H' + sx(0.56) + 'Q' + sx(0.40) + ' ' + sy(14) + ' ' + sx(0.226) + ' ' + sy(15) + 'z';
+      } else {
+        body += 'L' + sx(0.76) + ' ' + sy(-17) + 'L' + sx(0.80) + ' ' + sy(-17.4) + 'Q' + sx(0.9) + ' ' + sy(-16) + ' ' + sx(1) + ' ' + sy(-15.4) + 'V' + sy(15.4) +
+          'Q' + sx(0.86) + ' ' + sy(15) + ' ' + sx(0.74) + ' ' + sy(12.4) + 'H' + sx(0.5) + 'Q' + sx(0.38) + ' ' + sy(14.4) + ' ' + sx(0.226) + ' ' + sy(15) + 'z';
+      }
+      path(body, GR); line(+sx(0.224), sy(-15), +sx(0.224), sy(15), '#fff', 1.6);
+      // シート後ろのグリップ
+      if (xE > xD) { path('M' + r1(xD) + ' ' + sy(-16.2) + 'Q' + r1(xD + (xE - xD) * 0.6) + ' ' + sy(-16) + ' ' + r1(xE) + ' ' + sy(-11.5) + 'V' + sy(11.5) + 'Q' + r1(xD + (xE - xD) * 0.6) + ' ' + sy(17) + ' ' + r1(xD) + ' ' + sy(17.4) + 'z', GR); line(xD, sy(-16), xD, sy(17.2), '#fff', 1.6); }
+      // リアグリップとエンドキャップ
+      if (xCap > xR && g[5] > 0) path('M' + r1(xR + 2) + ' ' + sy(-12.5) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(-13) + ' ' + r1(xCap) + ' ' + sy(-15.6) + 'V' + sy(15.6) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(13) + ' ' + r1(xR + 2) + ' ' + sy(12.5) + 'Q' + r1(xR - 0.5) + ' ' + sy(0) + ' ' + r1(xR + 2) + ' ' + sy(-12.5) + 'z', GR);
+      if (cap > 0) { var sv = Math.min(3, cap * 0.3); rect(xCap, sy(-15.6), sv, 31.2 * v, SV); rect(xCap + sv, sy(-15.6), cap - sv, 31.2 * v, GR, 'rx="3"'); }
+      // 寸法線（3段）
+      var yA = 274, yB = 312, yC = 350, u = function (a, b, t) { return r1(t) + (b - a >= 64 ? 'mm' : ''); };
+      line(xA, C + 11, xA, yC + 4); line(xZ, C + 22, xZ, yC + 4); line(xD, C + 24, xD, yB + 4);
+      if (xC > xB) line(xB, C + 12, xB, yB + 4); line(xC, C + 14, xC, yB + 4);
+      if (g[0] > 0) dim(xA, xB, yB, String(r1(g[0]))); if (g[1] > 0) dim(xB, xC, yB, String(r1(g[1])));
+      dim(xC, xD, yB, u(xC, xD, g[2])); if (g[4] > 0) dim(xD, xZ, yB, u(xD, xZ, g[4]));
+      if (g[3] > 0) { line(xE, C + 16, xE, yA + 4); dim(xD, xE, yA, u(xD, xE, g[3])); }
+      if (g[5] > 0 && xCap > xR) { line(xR, C + 18, xR, yA + 4); line(xCap, C + 22, xCap, yA + 4); dim(xR, xCap, yA, u(xR, xCap, g[5])); }
+      dim(xA, xZ, yC, r1(grip) + 'mm 前後');
+    }
+    svg.setAttribute('viewBox', '0 0 1200 362');
+    svg.innerHTML = h;
+    sheet.querySelector('.rod-set .warn').textContent = warn.length ? '⚠ ' + warn.join(' ') : '';
   }
 
   function renumberParts(sheet) {
@@ -357,8 +547,13 @@ Line(PE):~4 product by GZ JAPAN</textarea>
   }
 
   function bindDiagramInputs(sheet) {
-    sheet.querySelector('.f-total-len').addEventListener('input', function(){ renderRodSvg(sheet); });
-    sheet.querySelector('.f-guide-pos').addEventListener('input', function(){ renderRodSvg(sheet); });
+    var redraw = function () { renderRodSvg(sheet); };
+    sheet.querySelectorAll('.rod-set [data-k]').forEach(function (e) { e.addEventListener('input', redraw); e.addEventListener('change', redraw); });
+    sheet.querySelector('.f-model').addEventListener('input', redraw);
+    sheet.querySelector('.rod-set .sample').addEventListener('click', function () {
+      if (mmList(getRod(sheet).gaps).length && !confirm('図の数字を見本の寸法に入れ替えますか？（図以外の欄は変わりません）')) return;
+      setRod(sheet, ROD_SAMPLE); redraw();
+    });
   }
 
   function updateRemoveVisibility() {
@@ -391,8 +586,8 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     var clone = template.cloneNode(true);
     clone.querySelectorAll('input[type="text"], textarea').forEach(function(el){ el.value = ''; });
     clone.querySelectorAll('.f-brand').forEach(function(el){ el.value = 'Gz'; });
-    clone.querySelectorAll('.f-total-len').forEach(function(el){ el.value = '1890'; });
-    clone.querySelectorAll('.f-guide-pos').forEach(function(el){ el.value = ''; });
+    setRod(clone, Object.assign({}, ROD_BLANK, { total: '1890' }));
+    clone.querySelector('.rod-svg').removeAttribute('data-uid');
     clone.querySelectorAll('.sheet-no-input').forEach(function(el){ el.value = document.querySelectorAll('.sheet').length + 1; });
     clone.dataset.rid = '';
     sheetsEl.appendChild(clone);
@@ -412,7 +607,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
   document.getElementById('btn-reset').addEventListener('click', function(){
     if (!confirm('入力内容をすべてクリアしますか？')) return;
     document.querySelectorAll('.sheet input[type="text"], .sheet textarea').forEach(function(el){ el.value = ''; });
-    document.querySelectorAll('.sheet').forEach(function(sheet){ sheet.dataset.rid = ''; renderRodSvg(sheet); });
+    document.querySelectorAll('.sheet').forEach(function(sheet){ sheet.dataset.rid = ''; setRod(sheet, ROD_BLANK); renderRodSvg(sheet); });
     if (typeof updateEditing === 'function') updateEditing();
   });
 
@@ -429,7 +624,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       id: sheet.dataset.rid || null,
       sheetNo: q('.sheet-no-input').value,
       brand: q('.f-brand').value, series: q('.f-series').value, model: q('.f-model').value, spec: q('.f-spec').value,
-      totalLen: q('.f-total-len').value, guidePos: q('.f-guide-pos').value,
+      rod: getRod(sheet), totalLen: getRod(sheet).total,
       notes: Array.prototype.map.call(sheet.querySelectorAll('.note-row input'), function (e) { return e.value; }),
       memo: memoTa ? memoTa.value : '',
       no: q('.f-no').value, rawLen: q('.f-raw-len').value, finLen: q('.f-fin-len').value,
@@ -444,7 +639,11 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     sheet.dataset.rid = isCopy ? '' : (d.id || '');
     q('.sheet-no-input').value = d.sheetNo != null ? d.sheetNo : '1';
     q('.f-brand').value = d.brand || ''; q('.f-series').value = d.series || ''; q('.f-model').value = d.model || ''; q('.f-spec').value = d.spec || '';
-    q('.f-total-len').value = d.totalLen || ''; q('.f-guide-pos').value = d.guidePos || '';
+    if (d.rod) setRod(sheet, d.rod);
+    else {   // 以前の形（先端からの位置）で保存したものは、間隔に直して読み込む
+      var prevPos = 0, old = mmList(d.guidePos).sort(function (a, b) { return a - b; }).map(function (v) { var g = r1(v - prevPos); prevPos = v; return g; });
+      setRod(sheet, Object.assign({}, ROD_BLANK, { total: d.totalLen || '', gaps: old.join(',') }));
+    }
     // 注記
     var nl = sheet.querySelector('.notes-list'), proto = nl.querySelector('.note-row');
     var notes = (d.notes && d.notes.length) ? d.notes : [''];
@@ -516,10 +715,11 @@ Line(PE):~4 product by GZ JAPAN</textarea>
   function swapFields() {
     var swaps = [];
     document.querySelectorAll('.sheet input[type="text"], .sheet textarea').forEach(function (el) {
+      if (el.closest('.rod-set')) return;
       var cs = getComputedStyle(el), o = document.createElement('div');
       o.textContent = el.value || ' ';
       var area = el.tagName === 'TEXTAREA';
-      o.style.cssText = 'font-family:inherit;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';letter-spacing:' + cs.letterSpacing + ';color:' + cs.color + ';text-align:' + cs.textAlign + ';padding:' + cs.padding + ';line-height:' + (area ? '1.5' : '1.35') + ';white-space:pre-wrap;word-break:break-word;width:' + cs.width + ';min-height:' + (area ? cs.height : '0') + ';';
+      o.style.cssText = 'font-family:inherit;font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';letter-spacing:' + cs.letterSpacing + ';color:' + cs.color + ';text-align:' + cs.textAlign + ';padding:' + cs.padding + ';line-height:' + (area ? '1.5' : '1.35') + ';white-space:pre-wrap;word-break:break-word;width:' + (el.closest('.sheet-no, .title-left') ? 'auto' : '100%') + ';min-height:' + (area ? '3em' : '0') + ';';
       var prev = el.style.display;
       el.style.display = 'none';
       el.insertAdjacentElement('afterend', o);
@@ -532,7 +732,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     var swaps = swapFields(), out = [];
     try {
       var els = document.querySelectorAll('.sheet');
-      for (var i = 0; i < els.length; i++) out.push(await html2canvas(els[i], { scale: 2, backgroundColor: '#ffffff', windowWidth: 1100 }));
+      for (var i = 0; i < els.length; i++) out.push(await html2canvas(els[i], { scale: 2, backgroundColor: '#ffffff', windowWidth: 1450 }));
       return out;
     } finally {
       swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });

@@ -238,7 +238,7 @@
       });
       acts.appendChild(edit); acts.appendChild(copy); acts.appendChild(pt); acts.appendChild(pdfBtn(o.id, 'print-toggle-btn')); acts.appendChild(del); d.appendChild(acts);
       if (asm) {
-        [['種類', '組立図'], ['ブランド', o.brand], ['シリーズ', o.series], ['モデル', o.model], ['仕様', o.spec], ['全長(mm)', o.totalLen], ['ガイド位置', o.guidePos], ['素材全長', o.rawLen], ['完成全長', o.finLen], ['備考', o.remarks], ['MEMO', o.memo]]
+        [['種類', '組立図'], ['ブランド', o.brand], ['シリーズ', o.series], ['モデル', o.model], ['仕様', o.spec], ['全長(mm)', o.totalLen], ['ガイド間隔(mm)', o.rod ? o.rod.gaps : o.guidePos], ['素材全長', o.rawLen], ['完成全長', o.finLen], ['備考', o.remarks], ['MEMO', o.memo]]
           .forEach(function (p) { if (p[1]) d.appendChild(row(p[0], p[1])); });
         var notes = (o.notes || []).filter(Boolean); if (notes.length) d.appendChild(row('巻き仕様・注記', notes.join('\n')));
         var parts = (o.parts || []).filter(function (p) { return (p || []).some(Boolean); });
