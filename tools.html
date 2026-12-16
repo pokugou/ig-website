@@ -228,6 +228,17 @@
       </div>
 
       <div class="doc">
+        <span class="icon">🧮</span>
+        <h2>原価計算書</h2>
+        <p>素材・部品・塗装・加工・梱包の単価を入れると、原価の合計と、お店卸・直販それぞれの利益が自動で出ます。</p>
+        <div class="recent" id="recent-cost">読み込み中…</div>
+        <div class="btns">
+          <a class="primary" href="cost-sheet.html">新しく作る</a>
+          <a class="secondary" href="cost-sheet-history.html">保存一覧</a>
+        </div>
+      </div>
+
+      <div class="doc">
         <span class="icon">📐</span>
         <h2>ソリッド発注図</h2>
         <p>ソリッドロッドの発注用図面。全長・太さなどの数字を入れると寸法つきの図が描かれ、本数も書いて保存・管理できます。</p>
@@ -295,12 +306,13 @@
       showRecent('recent-delivery', all.filter(function (r) { return r.__delivery && !(/^dl-/.test(r.id || '') || (!!r.rows && !r.items)); }), function (r) { return r.customer ? r.customer + ' ' + (r.honor || '様') : ''; });
       showRecent('recent-estimate', all.filter(function (r) { return r.__estimate; }), function (r) { return r.customer ? r.customer + ' ' + (r.honor || '御中') : ''; });
       showRecent('recent-custom-est', all.filter(function (r) { return r.__customEstimate; }), function (r) { return r.customer ? r.customer + ' ' + (r.honor || '様') : ''; });
+      showRecent('recent-cost', all.filter(function (r) { return r.__costSheet; }), function (r) { return r.product || ''; });
       showRecent('recent-solid', all.filter(function (r) { return r.__solid; }), function (r) { return r.title || ''; });
       showRecent('recent-po', all.filter(function (r) { return r.__po; }), function (r) { return r.to || ''; });
       showUnbilled(all.filter(function (r) { return r.__delivery && !/^dl-/.test(r.id || '') && !r.billedBy && r.customer; }));
     })
     .catch(function () {
-      ['recent-invoice', 'recent-delivery', 'recent-po', 'recent-estimate', 'recent-custom-est', 'recent-solid', 'unbilled'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      ['recent-invoice', 'recent-delivery', 'recent-po', 'recent-estimate', 'recent-custom-est', 'recent-cost', 'recent-solid', 'unbilled'].forEach(function (id) { document.getElementById(id).textContent = ''; });
     });
 </script>
 <script>

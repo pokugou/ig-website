@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>原価計算書 | IG Rod Planning</title>
+<meta name="robots" content="noindex, nofollow" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #111; --sub: #555; --line: #999; --line2: #d6d6d6; --red: #cc2200; --bg: #f2f2f0; --paper: #fff; --gray: #d0d0cd; --rh: 24px; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; padding: 1.6rem 1rem 4rem; }
+
+  .toolbar { max-width: 794px; margin: 0 auto 0.6rem; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .toolbar .back { font-size: 0.82rem; font-weight: 700; color: var(--sub); text-decoration: none; margin-right: auto; }
+  .toolbar .back:hover { color: var(--red); }
+  .toolbar .history-link { display: inline-flex; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--ink); text-decoration: none; padding: 0.6rem 1.2rem; border: 1px solid var(--ink); background: #fff; }
+  .toolbar .history-link:hover { background: var(--red); border-color: var(--red); color: #fff; }
+  .toolbar button { font-family: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.6rem 1.2rem; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  .toolbar button:hover { background: var(--red); border-color: var(--red); }
+  .toolbar button.secondary { background: #fff; color: var(--ink); }
+  .toolbar button.secondary:hover { background: #eee; color: var(--ink); border-color: var(--ink); }
+  .options { max-width: 794px; margin: 0 auto 0.9rem; display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--sub); align-items: center; }
+  .options label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+  .editing-badge { display: none; font-weight: 700; color: var(--red); }
+  .editing .editing-badge { display: inline; }
+  #btn-save-new { display: none; }
+  .editing #btn-save-new { display: inline-block; }
+
+  .hint { max-width: 794px; margin: 0 auto 0.9rem; font-size: 0.76rem; color: var(--sub); }
+
+  .sheet { width: 794px; max-width: 100%; margin: 0 auto; background: var(--paper); border: 1px solid #ddd; padding: 2rem 1.8rem; }
+  .sheet input { font-family: inherit; color: inherit; background: transparent; border: none; width: 100%; font-size: inherit; border-radius: 0; }
+  .sheet input:focus { outline: none; background: #fff8e0; }
+  .sheet ::placeholder { color: #bbb; }
+  .sheet h1 { font-size: 1.7rem; font-weight: 900; letter-spacing: 0.12em; border-bottom: 3px solid var(--ink); padding-bottom: 0.35rem; margin-bottom: 0.8rem; }
+  .head { display: grid; grid-template-columns: 13rem 1fr 12.5rem; gap: 1.2rem; align-items: end; margin-bottom: 0.9rem; font-size: 0.85rem; }
+  .head .f { display: flex; align-items: baseline; gap: 0.4rem; border-bottom: 1px solid var(--line2); }
+  .head .f span { white-space: nowrap; color: var(--sub); font-size: 0.75rem; }
+  .head .f input { padding: 0.1rem 0; }
+  .head .prod input { font-size: 1.05rem; font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 6px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: calc(var(--rh) * 0.54); }
+  th, td { border: 1px solid var(--ink); padding: 0; height: var(--rh); line-height: 1.3; vertical-align: middle; }
+  th { background: var(--ink); color: #fff; font-weight: 700; font-size: calc(var(--rh) * 0.48); }
+  .c-sec { width: 2.3rem; text-align: center; font-weight: 700; }
+  .c-qty { width: 3.1rem; } .c-price { width: 4.2rem; } .c-amt { width: 4.6rem; }
+  td.c-qty input { text-align: center; } td.c-price input { text-align: right; }
+  td.c-amt { text-align: right; padding: 0 0.3rem; white-space: nowrap; }
+  td input { padding: 0 0.3rem; height: 100%; min-height: calc(var(--rh) - 2px); display: block; }
+  td.c-name { position: relative; }
+  .ctl { display: none; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); gap: 3px; }
+  tr.cur .ctl { display: flex; }
+  tr.cur td.c-name input { padding-right: 3.5rem; }
+  .ctl button, .add-btn { font-family: inherit; cursor: pointer; border: 1px solid var(--line2); background: #fff; color: var(--sub); font-size: 0.72rem; line-height: 1; }
+  .ctl button { width: 1.55rem; height: 1.25rem; }
+  .ctl .ins, .add-btn { color: #1a7a3c; font-weight: 700; }
+  .ctl button:hover, .add-btn:hover { background: var(--ink); color: #fff; }
+  tr.sub td { background: var(--gray); font-weight: 700; }
+  tr.sub .lab { display: flex; align-items: center; justify-content: space-between; padding: 0 0.3rem; }
+  .add-btn { padding: 0.2rem 0.45rem; }
+  tr.total td { font-weight: 900; text-align: center; }
+  tr.total .k { background: var(--gray); font-size: 1rem; letter-spacing: 0.1em; }
+  tr.total .v { font-size: 1.5rem; }
+
+  .price-wrap { margin-top: 0.9rem; }
+  table.price td { height: calc(var(--rh) * 1.15); }
+  table.price .p-n { width: 15%; } table.price .p-l { width: 20%; }
+  table.price td.p-n, table.price td.p-n input { text-align: right; }
+  table.price td.calc { padding: 0 0.4rem; white-space: nowrap; }
+  table.price td.minus { color: var(--red); }
+
+  /* スマホでは左右の表を縦に並べる（PDFはいつもの左右2列） */
+  @media screen and (max-width: 800px) {
+    body:not(.pdf-capture) { padding: 1rem 0.5rem 3rem; --rh: 32px; }
+    body:not(.pdf-capture) .sheet { padding: 1.1rem 0.7rem 1.3rem; }
+    body:not(.pdf-capture) table { font-size: 0.85rem; }
+    body:not(.pdf-capture) th { font-size: 0.72rem; }
+    body:not(.pdf-capture) .head { grid-template-columns: 1fr; gap: 0.5rem; }
+    body:not(.pdf-capture) .grid { grid-template-columns: 1fr; gap: 0.8rem; }
+    body:not(.pdf-capture) .c-sec { width: 1.7rem; }
+    body:not(.pdf-capture) .ctl button { width: 1.9rem; height: 1.6rem; }
+    body:not(.pdf-capture) tr.cur td.c-name input { padding-right: 4.3rem; }
+    body:not(.pdf-capture) .price-wrap { overflow-x: auto; }
+    body:not(.pdf-capture) table.price { min-width: 560px; }
+  }
+
+  .pdf-capture .toolbar, .pdf-capture .options, .pdf-capture .hint { visibility: hidden; }
+  .pdf-capture .sheet { width: 794px; max-width: none; margin: 0; border: none; }
+  .pdf-capture .ctl, .pdf-capture .add-btn { display: none !important; }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar, .options, .hint, .ctl, .add-btn { display: none !important; }
+    .sheet { width: 100%; border: none; padding: 0; }
+    th, tr.sub td, tr.total .k { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4; margin: 1cm; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <a class="back" href="tools.html#documents">← 書類トップ</a>
+    <a class="history-link" href="cost-sheet-history.html">📋 原価計算書一覧 →</a>
+    <button type="button" class="secondary" id="btn-reset">新規（クリア）</button>
+    <button type="button" class="secondary" id="btn-print">印刷</button>
+    <button type="button" class="secondary" id="btn-save-only">保存のみ</button>
+    <button type="button" class="secondary" id="btn-save-new" title="上書きせずに、別の記録として保存一覧に追加します">＋新しく保存</button>
+    <button type="button" id="btn-save">PDFとして保存</button>
+  </div>
+  <div class="options"><span class="editing-badge">✎ 保存済みの原価計算書を編集中（保存すると上書きされます。別の記録として残すときは「＋新しく保存」）</span></div>
+  <p class="hint">所要量と単価を入れると、金額・小計・TOTAL・利益が自動で出ます。行を押すと、その行に「＋」（下に1行追加）と「✕」（行を削除）が出ます。PDFはA4 1枚に収まります。</p>
+
+  <div class="sheet" id="sheet">
+    <h1>原価計算書</h1>
+    <div class="head">
+      <div class="f"><span>BUYER：</span><input type="text" id="f-buyer"></div>
+      <div class="f prod"><span>商品名：</span><input type="text" id="f-product" placeholder="例：strix510（仮称）"></div>
+      <div>
+        <div class="f"><span>作成日：</span><input type="date" id="f-date"></div>
+        <div class="f"><span>作成者：</span><input type="text" id="f-author"></div>
+      </div>
+    </div>
+    <div class="grid">
+      <table id="t-left"></table>
+      <table id="t-right"></table>
+    </div>
+    <div class="price-wrap"><table class="price">
+      <thead><tr><th class="p-n">原価</th><th class="p-n">出荷価格</th><th class="p-n">利益</th><th class="p-n">小売価格</th><th class="p-l">条件</th><th>メモ</th></tr></thead>
+      <tbody id="price-rows"></tbody>
+    </table></div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="pdf-download.js?v=5"></script>
+<script>
+  var SYNC_API = 'https://ig-sync.pokugou.workers.dev';
+  var STORE_KEY = 'cost-sheet-draft', RELOAD_KEY = 'cost-sheet-reload', TAG = '__costSheet';
+  var currentId = null;
+
+  // 区分。left / right は表の左右どちらに出すか
+  var SECS = [
+    { key: 'mat', label: '素材', side: 'left' },
+    { key: 'parts', label: '部品', side: 'left' },
+    { key: 'paint', label: '塗装', side: 'right' },
+    { key: 'work', label: '加工', side: 'right' },
+    { key: 'pack', label: '梱包', side: 'right' }
+  ];
+  // 新規のときに最初から入れておく品名（'' は空の行）
+  var TEMPLATE = {
+    mat: ['', '', ''],
+    parts: ['PLGST4.5-1.2', 'PKTSG4.5', 'PKTSG5', 'PKTSG5.5', 'PKTSG6', 'PKTSG7', 'PKWSG8', 'PKWSG10', '', 'シートワインディング', 'KN16/フード', 'ACS16', 'EVA/フード用', 'EVA/リアフロント', 'ワインディング', 'EVA/リアリア', 'バットリング', 'EVA/エンドキャップ', 'ネーム', '', '', ''],
+    paint: ['ティップ/蛍光色', ''],
+    work: ['為貞工賃', '', '', '', '', '', '', '', ''],
+    pack: ['ビニール袋', '竿袋', 'ダンボール', '保証書', '公正シール', '感電シール', '検査作業', '', '']
+  };
+  var PRICE_ROWS = 5, PRICE_LABELS = ['お店卸の場合', '直販の場合'];
+  var rows = {}, prices = [];
+
+  function $(id) { return document.getElementById(id); }
+  function toHalf(s) { return String(s == null ? '' : s).replace(/[０-９．，－]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[ー−‐]/g, '-'); }
+  function num(s) { var v = parseFloat(toHalf(s).replace(/[^0-9.-]/g, '')); return isNaN(v) ? 0 : v; }
+  function yen(n) { n = Math.round(n); return (n < 0 ? '-¥' : '¥') + Math.abs(n).toLocaleString('ja-JP'); }
+  function yenInput(s) { return String(s == null ? '' : s).trim() === '' ? '' : '¥' + num(s).toLocaleString('ja-JP', { maximumFractionDigits: 2 }); }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function slashDate(iso) { if (!iso) return ''; var p = iso.split('-'); return p[0] + '/' + p[1] + '/' + p[2]; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // 文字が欄に入らないときは、その欄だけ文字を小さくして1行に収める
+  var fitCanvas = document.createElement('canvas').getContext('2d');
+  function fitOneLine(e) {
+    if (!e || e.tagName !== 'INPUT' || e.type !== 'text' || !e.closest('.sheet')) return;
+    e.style.fontSize = '';
+    var cs = getComputedStyle(e), base = parseFloat(cs.fontSize);
+    var avail = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+    if (!e.value || avail <= 0) return;
+    fitCanvas.font = cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily;
+    var w = fitCanvas.measureText(e.value).width;
+    if (w > avail) e.style.fontSize = Math.max(base * 0.45, Math.floor(base * avail / w * 10) / 10) + 'px';
+  }
+  function fitAll() { document.querySelectorAll('.sheet input[type="text"]').forEach(fitOneLine); }
+
+  /* ---------- 計算 ---------- */
+  function hasAmount(r) { return String(r.price || '').trim() !== ''; }
+  function amount(r) { return Math.round(num(r.qty) * num(r.price)); }
+  function subOf(key) { return rows[key].reduce(function (s, r) { return s + amount(r); }, 0); }
+  function totalOf() { return SECS.reduce(function (s, c) { return s + subOf(c.key); }, 0); }
+  function recalc() {
+    SECS.forEach(function (c) {
+      document.querySelectorAll('tr[data-sec="' + c.key + '"]').forEach(function (tr, i) {
+        var r = rows[c.key][i]; tr.querySelector('.c-amt').textContent = hasAmount(r) ? yen(amount(r)) : '';
+      });
+      $('sub-' + c.key).textContent = yen(subOf(c.key));
+    });
+    var total = totalOf();
+    $('v-total').textContent = yen(total);
+    document.querySelectorAll('#price-rows tr').forEach(function (tr, i) {
+      var p = prices[i], used = String(p.ship || '').trim() !== '', labeled = used || String(p.retail || '').trim() !== '' || String(p.label || '').trim() !== '';
+      var profit = num(p.ship) - total, pc = tr.querySelector('.profit');
+      tr.querySelector('.cost').textContent = labeled ? yen(total) : '';
+      pc.textContent = used ? yen(profit) : '';
+      pc.classList.toggle('minus', used && profit < 0);
+    });
+    return total;
+  }
+
+  /* ---------- 表を描く ---------- */
+  function bindInput(inp, obj, key, isYen) {
+    inp.type = 'text'; inp.autocomplete = 'off';
+    inp.value = isYen ? yenInput(obj[key]) : (obj[key] || '');
+    inp.addEventListener('input', function () { obj[key] = inp.value; fitOneLine(inp); recalc(); saveDraft(); });
+    inp.addEventListener('blur', function () {
+      if (isYen) inp.value = yenInput(inp.value); else if (key === 'qty') inp.value = toHalf(inp.value);
+      obj[key] = inp.value; fitOneLine(inp);
+    });
+    return inp;
+  }
+  function cell(cls, inp) { var td = el('td', cls); td.appendChild(inp); return td; }
+  function focusRow(key, i) { var tr = document.querySelectorAll('tr[data-sec="' + key + '"]')[i]; if (tr) tr.querySelector('input').focus(); }
+  function insertRow(key, i) { rows[key].splice(i, 0, { name: '', qty: '', price: '' }); render(); saveDraft(); focusRow(key, i); }
+  function removeRow(key, i) {
+    var r = rows[key][i];
+    if ((r.name || r.qty || r.price) && !confirm('「' + (r.name || (i + 1) + '行目') + '」の行を削除しますか？')) return;
+    if (rows[key].length > 1) rows[key].splice(i, 1); else rows[key][0] = { name: '', qty: '', price: '' };
+    render(); saveDraft();
+  }
+  function buildTable(table, side) {
+    table.innerHTML = '<thead><tr><th class="c-sec">区分</th><th>品名</th><th class="c-qty">所要量</th><th class="c-price">単価</th><th class="c-amt">金額</th></tr></thead>';
+    var body = el('tbody');
+    SECS.filter(function (c) { return c.side === side; }).forEach(function (c) {
+      rows[c.key].forEach(function (r, i) {
+        var tr = el('tr'); tr.dataset.sec = c.key;
+        if (i === 0) { var sc = el('td', 'c-sec', c.label); sc.rowSpan = rows[c.key].length + 1; tr.appendChild(sc); }
+        var name = cell('c-name', bindInput(el('input'), r, 'name'));
+        var ctl = el('div', 'ctl'), ins = el('button', 'ins', '＋'), del = el('button', 'del', '✕');
+        ins.type = del.type = 'button'; ins.title = 'この行の下に1行追加'; del.title = 'この行を削除';
+        ins.addEventListener('click', function () { insertRow(c.key, i + 1); });
+        del.addEventListener('click', function () { removeRow(c.key, i); });
+        ctl.appendChild(ins); ctl.appendChild(del); name.appendChild(ctl); tr.appendChild(name);
+        var q = bindInput(el('input'), r, 'qty'); q.inputMode = 'decimal'; tr.appendChild(cell('c-qty', q));
+        var p = bindInput(el('input'), r, 'price', true); p.inputMode = 'decimal'; tr.appendChild(cell('c-price', p));
+        tr.appendChild(el('td', 'c-amt'));
+        tr.addEventListener('focusin', function () {
+          document.querySelectorAll('tr.cur').forEach(function (o) { if (o !== tr) { o.classList.remove('cur'); fitOneLine(o.querySelector('input')); } });
+          tr.classList.add('cur'); fitOneLine(tr.querySelector('input'));
+        });
+        body.appendChild(tr);
+      });
+      var st = el('tr', 'sub'), lab = el('td'), in_ = el('div', 'lab'), add = el('button', 'add-btn', '＋ 行'), sv = el('td', 'c-amt');
+      lab.colSpan = 3; add.type = 'button'; add.title = c.label + 'の行を一番下に追加';
+      add.addEventListener('click', function () { insertRow(c.key, rows[c.key].length); });
+      in_.appendChild(el('span', null, '小計')); in_.appendChild(add); lab.appendChild(in_);
+      sv.id = 'sub-' + c.key; st.appendChild(lab); st.appendChild(sv); body.appendChild(st);
+    });
+    if (side === 'right') {
+      var t = el('tr', 'total'); t.id = 'total-row';
+      var k = el('td', 'k', 'TOTAL'), v = el('td', 'v'); k.colSpan = 2; v.colSpan = 3; v.id = 'v-total';
+      t.appendChild(k); t.appendChild(v); body.appendChild(t);
+    }
+    table.appendChild(body);
+  }
+  function sideRows(side) { return SECS.filter(function (c) { return c.side === side; }).reduce(function (n, c) { return n + rows[c.key].length + 1; }, 0); }
+  function render() {
+    // 左右の高さをそろえるため、右の表が長いときは部品に空の行を足す（TOTALの分の3行を含む）
+    while (sideRows('left') < sideRows('right') + 3) rows.parts.push({ name: '', qty: '', price: '' });
+    buildTable($('t-left'), 'left'); buildTable($('t-right'), 'right');
+    var pb = $('price-rows'); pb.innerHTML = '';
+    prices.forEach(function (p) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'p-n calc cost'));
+      var s = bindInput(el('input'), p, 'ship', true); s.inputMode = 'numeric'; tr.appendChild(cell('p-n', s));
+      tr.appendChild(el('td', 'p-n calc profit'));
+      var r = bindInput(el('input'), p, 'retail', true); r.inputMode = 'numeric'; tr.appendChild(cell('p-n', r));
+      tr.appendChild(cell('p-l', bindInput(el('input'), p, 'label')));
+      tr.appendChild(cell('', bindInput(el('input'), p, 'memo')));
+      pb.appendChild(tr);
+    });
+    recalc(); layout();
+  }
+  // TOTALの高さで、左右の表の下の線をそろえる
+  function layout() {
+    var t = $('total-row'); if (!t) return;
+    t.style.height = '';
+    var L = $('t-left'), R = $('t-right');
+    if (Math.abs(L.getBoundingClientRect().top - R.getBoundingClientRect().top) < 2) {
+      var h = t.getBoundingClientRect().height + L.getBoundingClientRect().height - R.getBoundingClientRect().height;
+      t.style.height = Math.max(h, 30) + 'px';
+    } else t.style.height = '3.2rem';
+    fitAll();
+  }
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+  /* ---------- 保存データ ---------- */
+  var FIELDS = { buyer: 'f-buyer', product: 'f-product', date: 'f-date', author: 'f-author' };
+  var DEFAULTS = { buyer: 'IG RodPlanning', author: '石谷 豪' };
+  function collect() {
+    var q = { id: currentId || ('cs-' + Date.now()), savedAt: new Date().toISOString(), rows: JSON.parse(JSON.stringify(rows)), prices: JSON.parse(JSON.stringify(prices)), subtotals: {}, total: totalOf() };
+    SECS.forEach(function (c) { q.subtotals[c.key] = subOf(c.key); });
+    Object.keys(FIELDS).forEach(function (k) { q[k] = $(FIELDS[k]).value; });
+    q[TAG] = true;
+    return q;
+  }
+  function populate(q) {
+    currentId = q.id || null;
+    Object.keys(FIELDS).forEach(function (k) { $(FIELDS[k]).value = q[k] != null ? q[k] : (DEFAULTS[k] || ''); });
+    rows = {};
+    SECS.forEach(function (c) {
+      var src = q.rows && q.rows[c.key] && q.rows[c.key].length ? q.rows[c.key] : (q.rows ? [{}] : TEMPLATE[c.key].map(function (n) { return { name: n }; }));
+      rows[c.key] = src.map(function (r) { return { name: r.name || '', qty: r.qty || '', price: r.price || '' }; });
+    });
+    prices = (q.prices || PRICE_LABELS.map(function (l) { return { label: l }; })).map(function (p) { return { ship: p.ship || '', retail: p.retail || '', label: p.label || '', memo: p.memo || '' }; });
+    while (prices.length < PRICE_ROWS) prices.push({ ship: '', retail: '', label: '', memo: '' });
+    document.body.classList.toggle('editing', !!currentId);
+    render();
+  }
+  function saveDraft() { try { var d = collect(); d.id = currentId; localStorage.setItem(STORE_KEY, JSON.stringify(d)); } catch (e) {} }
+  Object.keys(FIELDS).forEach(function (k) { $(FIELDS[k]).addEventListener('input', function () { fitOneLine(this); saveDraft(); }); });
+
+  (function init() {
+    var data = null;
+    try {
+      var raw = localStorage.getItem(RELOAD_KEY);
+      if (raw) { localStorage.removeItem(RELOAD_KEY); data = JSON.parse(raw); if (data.__copy) { delete data.id; delete data.__copy; data.date = todayIso(); } }
+    } catch (e) {}
+    if (!data) { try { data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {} }
+    populate(data || { date: todayIso() });
+    if (!$('f-date').value) $('f-date').value = todayIso();
+  })();
+
+  $('btn-reset').addEventListener('click', function () { if (!confirm('入力内容をすべてクリアして、最初のテンプレートに戻しますか？（保存一覧の記録は消えません）')) return; populate({ date: todayIso() }); saveDraft(); });
+  $('btn-print').addEventListener('click', function () { window.print(); });
+
+  async function saveToHistory(saveOnly) {
+    var q = collect();
+    try {
+      var res = await fetch(SYNC_API + '/paint?_=' + Date.now());
+      if (!res.ok) throw new Error('load failed');
+      var all = await res.json();
+      var idx = all.findIndex(function (r) { return r[TAG] && r.id === q.id; });
+      if (idx >= 0) all[idx] = q; else all.push(q);
+      var put = await fetch(SYNC_API + '/paint', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(all) });
+      if (!put.ok) throw new Error('save failed');
+      currentId = q.id; document.body.classList.add('editing'); saveDraft();
+      return true;
+    } catch (e) {
+      console.error(e);
+      alert((saveOnly ? '' : 'PDFは作成しましたが、') + '原価計算書一覧への保存に失敗しました。');
+      return false;
+    }
+  }
+
+  /* ---------- PDF（A4縦・必ず1枚） ---------- */
+  function prepCapture() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    document.querySelectorAll('tr.cur').forEach(function (o) { o.classList.remove('cur'); });
+    document.body.classList.add('pdf-capture');
+    var sheet = $('sheet'), limit = 794 * 281 / 194, rh = 27;   // A4（余白8mm）に入る高さ
+    do { document.documentElement.style.setProperty('--rh', rh + 'px'); layout(); rh -= 0.5; } while (sheet.offsetHeight > limit && rh >= 10);
+    recalc();
+    var swaps = [];
+    document.querySelectorAll('.sheet input').forEach(function (e) {
+      var cs = getComputedStyle(e), o = el('div', null, (e.type === 'date' ? slashDate(e.value) : e.value) || ' ');
+      o.style.cssText = 'font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';text-align:' + cs.textAlign + ';padding:0 ' + cs.paddingRight + ' 0 ' + cs.paddingLeft + ';line-height:1.4;white-space:nowrap;width:100%;';
+      swaps.push({ el: e, o: o, prev: e.style.display });
+    });
+    swaps.forEach(function (s) { s.el.style.display = 'none'; s.el.insertAdjacentElement('afterend', s.o); });
+    return function () {
+      swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
+      document.body.classList.remove('pdf-capture');
+      document.documentElement.style.removeProperty('--rh');
+      layout();
+    };
+  }
+  function shoot() { return html2canvas($('sheet'), { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000 }); }
+  function fileName() {
+    var n = $('f-product').value.trim().replace(/[\\/:*?"<>|]/g, '');
+    return todayIso().replace(/-/g, '') + (n ? n + '_' : '') + '原価計算書.pdf';
+  }
+  // 一覧の「PDF保存」用：保存済みの原価計算書をこのページで描く
+  window.captureForBulk = async function () { var undo = prepCapture(); try { return await shoot(); } finally { undo(); } };
+
+  wireSaveOnly($('btn-save-only'), function () { return saveToHistory(true); });
+  // 上書きせず、別の記録として保存一覧に追加する（以後はその新しい記録を編集中になる）
+  wireSaveOnly($('btn-save-new'), async function () {
+    var prev = currentId; currentId = null;
+    var ok = await saveToHistory(true);
+    if (!ok) currentId = prev;
+    return ok;
+  });
+
+  $('btn-save').addEventListener('click', async function () {
+    var btn = this, label = btn.textContent;
+    btn.disabled = true; btn.textContent = '作成中…';
+    var win = window.pdfMobile ? null : window.open('', '_blank');
+    try { if (win) { win.document.write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:2rem">PDFを作成中です…数秒お待ちください</p>'); win.document.close(); } } catch (e) {}
+    if (window.pdfMobile && window.pdfBusy) pdfBusy('PDFを作成中です…');
+    try {
+      var canvas = await window.captureForBulk();
+      var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+      var pageW = 210, pageH = 297, margin = 8, imgW = pageW - margin * 2, imgH = imgW * canvas.height / canvas.width;
+      if (imgH > pageH - margin * 2) { imgH = pageH - margin * 2; imgW = imgH * canvas.width / canvas.height; }
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pageW - imgW) / 2, margin, imgW, imgH);
+      var name = fileName();
+      if (win) { (window.openPdfIn ? openPdfIn(win, pdf, name) : (win.location.href = pdf.output('bloburl'))); } else if (!window.pdfMobile) { pdf.save(name); }
+      if (window.showPdfDownload) showPdfDownload(pdf, name);
+      btn.textContent = '一覧に保存中…';
+      await saveToHistory();
+    } catch (e) {
+      console.error(e);
+      if (window.pdfBusy) pdfBusy('');
+      try { if (win) win.document.body.innerHTML = '<p style="font:16px sans-serif;padding:2rem">PDFの作成に失敗しました。元の画面に戻ってもう一度お試しください。</p>'; } catch (e2) {}
+      alert('PDFの作成に失敗しました。もう一度お試しください。');
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
+  });
+</script>
+<script>
+  (function () {
+    try {
+      var p = location.pathname + location.search, k = 'fresh:' + p;
+      if (/[?&]embed=1/.test(location.search)) return;
+      Promise.all([
+        fetch(p, { cache: 'force-cache' }).then(function (r) { return r.text(); }),
+        fetch(p + (p.indexOf('?') > -1 ? '&' : '?') + '_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); })
+      ]).then(function (t) {
+        var h = 0; for (var i = 0; i < t[1].length; i++) h = (h * 31 + t[1].charCodeAt(i)) | 0; h = String(h);
+        // 新しい版が出るたびに1回だけ読み込み直す（同じ版で何度も読み直さない）
+        if (t[0] !== t[1] && sessionStorage.getItem(k) !== h) { sessionStorage.setItem(k, h); fetch(p, { cache: 'reload' }).then(function () { location.reload(); }); }
+      }).catch(function () {});
+    } catch (e) {}
+  })();
+</script>
+<script src="arrow-nav.js"></script>
+</body>
+</html>
