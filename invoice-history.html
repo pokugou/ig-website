@@ -24,6 +24,9 @@
   .badge { display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 0.05rem 0.45rem; margin-left: 0.5rem; border: 1px solid currentColor; vertical-align: 0.1em; }
   .badge.unbilled { color: var(--red); }
   .badge.billed { color: var(--sub); }
+  button.badge { font-family: inherit; background: #fff; cursor: pointer; padding: 0.3rem 0.6rem; border-radius: 3px; }
+  button.badge:hover { background: #f3f3f0; }
+  button.badge:disabled { opacity: 0.5; cursor: default; }
   header .head-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   header .closing-btn { font-size: 0.85rem; font-weight: 700; color: var(--ink); background: #fff; border: 1px solid var(--ink); text-decoration: none; padding: 0.5rem 1rem; }
   header .closing-btn:hover { background: #eee; }
@@ -74,7 +77,8 @@
     .filters { grid-template-columns: 1fr; }
     .summary { grid-template-columns: auto 1fr auto; row-gap: 0.1rem; }
     .summary .when { grid-column: 2 / -1; }
-    .summary .who { grid-column: 2; }
+    .summary .who { grid-column: 2; white-space: normal; overflow: visible; }
+    .summary .who button.badge { margin: 0.15rem 0.4rem 0.15rem 0; white-space: nowrap; }
     .summary .arrow { display: none; }
     table.lines .hide-sm { display: none; }
   }
@@ -165,6 +169,43 @@
     invoices.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(b.number || '').localeCompare(String(a.number || '')); });
   }
 
+  // 請求書をここで作らなかった納品書を、手動で「請求済み」にする／「未請求」に戻す（billedBy = 'manual'）。
+  // 最新データを読み直して、その1件の印だけを書き換える。
+  async function setManualBilled(id, on) {
+    var res = await fetch(SYNC_API + '/paint?_=' + Date.now());
+    if (!res.ok) throw new Error('load failed');
+    var all = await res.json();
+    var rec = all.find(function (r) { return isMine(r) && r.id === id; });
+    if (!rec) throw new Error('not found');
+    // 別の画面で請求書に入っていたら、その印はそのまま残す
+    if (!rec.billedBy || rec.billedBy === 'manual') {
+      if (on) rec.billedBy = 'manual'; else delete rec.billedBy;
+      delete rec.billedNumber;
+      var put = await fetch(SYNC_API + '/paint', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(all) });
+      if (!put.ok) throw new Error('save failed');
+    }
+    invoices = all.filter(isMine);
+    invoices.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(b.number || '').localeCompare(String(a.number || '')); });
+  }
+  function billedButton(inv) {
+    var b = el('button', 'badge ' + (inv.billedBy ? 'billed' : 'unbilled'), inv.billedBy ? '請求済み' + (inv.billedNumber ? ' ' + inv.billedNumber : '') : '未請求');
+    b.type = 'button';
+    b.title = inv.billedBy ? '押すと「未請求」に戻せます' : '押すと「請求済み」にできます';
+    b.addEventListener('click', async function (e) {
+      e.stopPropagation();
+      if (inv.billedBy && inv.billedBy !== 'manual') {
+        alert('この納品書は請求書 ' + (inv.billedNumber || '') + ' に含まれているため、ここでは「未請求」に戻せません。\n戻すときは、その請求書を削除してください。');
+        return;
+      }
+      var on = !inv.billedBy, name = (inv.customer || 'この納品書') + '（' + (inv.number || fmtDate(inv.date)) + '）';
+      if (!confirm(name + 'を「' + (on ? '請求済み' : '未請求') + '」にしますか？')) return;
+      b.disabled = true; b.textContent = '変更中…';
+      try { await setManualBilled(inv.id, on); } catch (err) { console.error(err); alert('変更を保存できませんでした。通信状況を確認してもう一度お試しください。'); }
+      render();
+    });
+    return b;
+  }
+
   /* ---------- PDF保存（1件／チェックしたものをまとめて） ---------- */
   function updateSelectBar() {
     var n = Object.keys(selected).length;
@@ -234,7 +275,7 @@
       s.appendChild(pick);
       var when = el('span', 'when', fmtDate(inv.date)); when.appendChild(el('small', null, inv.number || ''));
       var who = el('span', 'who', inv.customer ? inv.customer + ' ' + (inv.honor || '様') : '(名前未記入)');
-      if (KIND === 'delivery') who.appendChild(el('span', 'badge ' + (inv.billedBy ? 'billed' : 'unbilled'), inv.billedBy ? '請求済み' + (inv.billedNumber ? ' ' + inv.billedNumber : '') : '未請求'));
+      if (KIND === 'delivery') who.appendChild(billedButton(inv));
       if (KIND === 'invoice' && inv.fromDeliveries && inv.fromDeliveries.length) who.appendChild(el('small', null, '納品書' + inv.fromDeliveries.length + '件'));
       s.appendChild(when); s.appendChild(who); s.appendChild(el('span', 'total', yen(f.total))); s.appendChild(el('span', 'arrow', '▶'));
       s.addEventListener('click', function () { card.classList.toggle('open'); });
@@ -253,7 +294,7 @@
       var del = el('button', 'delete-btn', '削除'); del.type = 'button';
       del.addEventListener('click', async function () {
         var extra = KIND === 'invoice' && inv.fromDeliveries && inv.fromDeliveries.length ? '\n（含まれていた納品書' + inv.fromDeliveries.length + '件は「未請求」に戻ります）'
-          : KIND === 'delivery' && inv.billedBy ? '\n（この納品書は請求書 ' + (inv.billedNumber || '') + ' に含まれています）' : '';
+          : KIND === 'delivery' && inv.billedBy && inv.billedBy !== 'manual' ? '\n（この納品書は請求書 ' + (inv.billedNumber || '') + ' に含まれています）' : '';
         if (!confirm((inv.customer || 'この' + DOC.title) + '（' + (inv.number || fmtDate(inv.date)) + '）を本当に削除しますか？' + extra)) return;
         try { await deleteRecord(inv.id); } catch (e) { alert('削除の反映に失敗しました。通信状況を確認してもう一度お試しください。'); }
         buildMonths(); render();
@@ -263,7 +304,7 @@
         var toInv = el('button', 'copy-btn', 'この納品書から請求書を作る'); toInv.type = 'button';
         toInv.addEventListener('click', function () {
           var c = JSON.parse(JSON.stringify(inv));
-          if (inv.billedBy && !confirm('この納品書はすでに請求書 ' + (inv.billedNumber || '') + ' で請求済みです。それでも請求書を作りますか？')) return;
+          if (inv.billedBy && !confirm('この納品書はすでに' + (inv.billedBy === 'manual' ? '' : '請求書 ' + (inv.billedNumber || '') + ' で') + '請求済みです。それでも請求書を作りますか？')) return;
           delete c.id; delete c.__delivery; delete c.billedBy; delete c.billedNumber;
           c.fromDeliveries = [inv.id]; c.showCarry = true; c.number = ''; c.date = todayIso(); c.due = '';
           localStorage.setItem('invoice-reload', JSON.stringify(c));
