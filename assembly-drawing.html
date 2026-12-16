@@ -243,7 +243,8 @@ Line(PE):~4 product by GZ JAPAN</textarea>
         <div class="fs">
           <label>リールとガイドの向き<select data-k="seat"><option>ベイト</option><option selected>スピニング</option></select></label>
           <label>シート前の糸巻き mm<input type="text" data-k="g1" value="15" inputmode="decimal"></label>
-          <label>シート後端〜竿尻 mm<input type="text" data-k="g5" value="380" inputmode="decimal"></label>
+          <label>シートのどこから測るか<select data-k="sref"><option>頭</option><option>センター</option><option selected>リア</option></select></label>
+          <label>そこから竿尻まで mm<input type="text" data-k="g5" value="380" inputmode="decimal"></label>
           <label>リアグリップ mm<input type="text" data-k="g6" value="80" inputmode="decimal"></label>
         </div>
         <p class="warn"></p>
@@ -359,9 +360,9 @@ Line(PE):~4 product by GZ JAPAN</textarea>
 
   /* ---------- 竿の図面 ---------- */
   var COLORS = { '黒': '#2b2b2b', '赤': '#ea4a3d', '白': '#ffffff', '銀': '#b9bcc0', '金': '#c9a227', '青': '#2b62c9', '緑': '#2f8f4e', '黄': '#f2cf1d', 'オレンジ': '#f08a24', 'ピンク': '#ee6fa5', '紫': '#7a4bb0' };
-  var ROD_GRIP = { seat: 'スピニング', g1: '15', g5: '380', g6: '80' };
+  var ROD_GRIP = { seat: 'スピニング', sref: 'リア', g1: '15', g5: '380', g6: '80' };
   var ROD_BLANK = Object.assign({ joint: 'バットジョイント', jpos: '', total: '', gaps: '', dbl: '3', tipLen: '', tipN: '', tipColor: '赤', wrap: '黒', rings: '80,180' }, ROD_GRIP);
-  var ROD_SAMPLE = { total: '1750', gaps: '35,40,45,50,60,80,105,130,160,210', dbl: '3', tipLen: '230', tipN: '5', tipColor: '赤', wrap: '黒', rings: '80,180', seat: 'ベイト', g1: '15', g5: '380', g6: '80' };
+  var ROD_SAMPLE = { total: '1750', gaps: '35,40,45,50,60,80,105,130,160,210', dbl: '3', tipLen: '230', tipN: '5', tipColor: '赤', wrap: '黒', rings: '80,180', seat: 'ベイト', sref: 'リア', g1: '15', g5: '380', g6: '80' };
   function half(v) { return String(v == null ? '' : v).replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
   function mm(v) { var n = parseFloat(half(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
   function mmList(v) { return half(v).split(/[,、，\s\/]+/).map(mm).filter(function (n) { return n > 0; }); }
@@ -397,8 +398,9 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     if (model) h += '<text x="20" y="24" font-size="19" fill="#111" font-family="Noto Sans JP, Hiragino Sans, sans-serif">' + esc(model) + '</text>';
 
     // g＝[シート前の糸巻き, 前のリング, リールシート, シート後ろのグリップ, シート後端〜竿尻, リアグリップ, 竿尻のキャップ]。入力欄のないものは絵だけの決まった大きさ
-    var gBack = mm(d.g5), gRear = mm(d.g6), gMid = Math.max(0, Math.min(35, gBack - gRear));
-    var g = [mm(d.g1), 3, 126, gMid, gBack, gRear, Math.max(0, Math.min(12, gBack - gMid - gRear))];
+    var SEAT = 126, refOff = d.sref === '頭' ? SEAT : d.sref === 'センター' ? SEAT / 2 : 0, butLen = mm(d.g5);   // refOff=測る場所からシート後端まで
+    var gBack = Math.max(0, butLen - refOff), gRear = mm(d.g6), gMid = Math.max(0, Math.min(35, gBack - gRear));
+    var g = [mm(d.g1), 3, SEAT, gMid, gBack, gRear, Math.max(0, Math.min(12, gBack - gMid - gRear))];
     var grip = g[0] + g[1] + g[2] + g[4], total = mm(d.total), gaps = mmList(d.gaps);
     var sum = gaps.reduce(function (a, b) { return a + b; }, 0);
 
@@ -512,7 +514,8 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       var P = function (m) { return GX0 + m * q; };
       var xA = P(0), xB = P(g[0]), xC = P(g[0] + g[1]), xD = P(g[0] + g[1] + g[2]), xE = P(g[0] + g[1] + g[2] + g[3]), xZ = P(grip);
       var cap = Math.min(g[6] * q, xZ - xE), xCap = xZ - cap, xR = Math.max(xE, xCap - g[5] * q);
-      if (gRear > gBack) warn.push('リアグリップの長さが「シート後端〜竿尻」を超えています。');
+      if (butLen && butLen <= refOff) warn.push('「' + d.sref + 'から竿尻まで」の長さが、リールシートの長さより短くなっています。');
+      else if (gRear > gBack) warn.push('リアグリップが、リールシートの後ろの長さ（約' + r1(gBack) + 'mm）より長くなっています。');
       var tr = function (x, w) { var t = 7.2 * v, m = COLORS[d.wrap] || COLORS['黒']; rect(x, C - t, w, t * 2, m, m === '#ffffff' ? 'stroke="#999" stroke-width="0.6"' : ''); line(x, C + t * 0.45, x + w, C + t * 0.45, m === '#ffffff' ? '#bbb' : '#fff', 1.4); };
       // ブランク
       rect(xE, C - 6.6 * v, xCap - xE, 13.2 * v, BL);
@@ -543,14 +546,15 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       // リアグリップとエンドキャップ
       if (xCap > xR && g[5] > 0) path('M' + r1(xR + 2) + ' ' + sy(-12.5) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(-13) + ' ' + r1(xCap) + ' ' + sy(-15.6) + 'V' + sy(15.6) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(13) + ' ' + r1(xR + 2) + ' ' + sy(12.5) + 'Q' + r1(xR - 0.5) + ' ' + sy(0) + ' ' + r1(xR + 2) + ' ' + sy(-12.5) + 'z', GR);
       if (cap > 0) { var sv = Math.min(3, cap * 0.3); rect(xCap, sy(-15.6), sv, 31.2 * v, SV); rect(xCap + sv, sy(-15.6), cap - sv, 31.2 * v, GR, 'rx="3"'); }
-      // 寸法線：シート前の糸巻き、シート後端〜竿尻、リアグリップ
+      // 寸法線：シート前の糸巻き、シート（頭・センター・リア）〜竿尻、リアグリップ
       var yA = C + (one ? 50 : 58), yB = yA + 36;
-      line(xD, C + (one ? 18 : 26), xD, yB + 4); line(xZ, C + 24, xZ, yB + 4);
+      var xS = xD - refOff * q;   // 測りはじめの位置
+      line(xS, C + (one ? 18 : 26), xS, yB + 4); line(xZ, C + 24, xZ, yB + 4);
       if (g[0] > 0) {
         line(xA, C + 11, xA, yB + 4); line(xB, C + 12, xB, yB + 4);
         if (xB - xA < 18) { line(xA, yB, xB, yB); text(xA - 12, yB + 5, String(r1(g[0])), 13); } else dim(xA, xB, yB, String(r1(g[0])));
       }
-      if (g[4] > 0) dim(xD, xZ, yB, r1(g[4]) + 'mm');
+      if (butLen > 0 && g[4] > 0) dim(xS, xZ, yB, (xZ - xS > 210 ? 'シートの' + (d.sref || 'リア') + 'から ' : '') + r1(butLen) + 'mm');
       if (g[5] > 0 && xCap > xR) { line(xR, C + 18, xR, yA + 4); line(xCap, C + 22, xCap, yA + 4); dim(xR, xCap, yA, r1(g[5]) + 'mm'); }
     }
     svg.setAttribute('viewBox', '0 0 1200 ' + (one ? oneT + 14 : center ? Y2 + 144 : 306));
