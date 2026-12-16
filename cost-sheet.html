@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --ink: #111; --sub: #555; --line: #999; --line2: #d6d6d6; --red: #cc2200; --bg: #f2f2f0; --paper: #fff; --gray: #d0d0cd; --rh: 24px; }
+  :root { --ink: #111; --sub: #555; --line: #999; --line2: #d6d6d6; --red: #cc2200; --bg: #f2f2f0; --paper: #fff; --gray: #d0d0cd; --rh: 28px; }
   body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; padding: 1.6rem 1rem 4rem; }
 
   .toolbar { max-width: 794px; margin: 0 auto 0.6rem; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
@@ -51,12 +51,13 @@
   td.c-qty input { text-align: center; } td.c-price input { text-align: right; }
   td.c-amt { text-align: right; padding: 0 0.3rem; white-space: nowrap; }
   td input { padding: 0 0.3rem; height: 100%; min-height: calc(var(--rh) - 2px); display: block; }
-  td.c-name { position: relative; }
-  .ctl { display: none; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); gap: 3px; }
+  /* 行の「＋」「✕」は、文字の欄を狭くしないように金額欄のすぐ下（区分の最後の行だけ上）に浮かせる */
+  tr[data-sec] td.c-amt { position: relative; }
+  .ctl { display: none; position: absolute; right: -1px; top: 100%; z-index: 5; gap: 3px; padding: 3px; background: #fff; border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
+  tr.last .ctl { top: auto; bottom: 100%; }
   tr.cur .ctl { display: flex; }
-  tr.cur td.c-name input { padding-right: 3.5rem; }
   .ctl button, .add-btn { font-family: inherit; cursor: pointer; border: 1px solid var(--line2); background: #fff; color: var(--sub); font-size: 0.72rem; line-height: 1; }
-  .ctl button { width: 1.55rem; height: 1.25rem; }
+  .ctl button { width: 1.7rem; height: 1.4rem; }
   .ctl .ins, .add-btn { color: #1a7a3c; font-weight: 700; }
   .ctl button:hover, .add-btn:hover { background: var(--ink); color: #fff; }
   tr.sub td { background: var(--gray); font-weight: 700; }
@@ -83,7 +84,6 @@
     body:not(.pdf-capture) .grid { grid-template-columns: 1fr; gap: 0.8rem; }
     body:not(.pdf-capture) .c-sec { width: 1.7rem; }
     body:not(.pdf-capture) .ctl button { width: 1.9rem; height: 1.6rem; }
-    body:not(.pdf-capture) tr.cur td.c-name input { padding-right: 4.3rem; }
     body:not(.pdf-capture) .price-wrap { overflow-x: auto; }
     body:not(.pdf-capture) table.price { min-width: 560px; }
   }
@@ -93,6 +93,7 @@
   .pdf-capture .ctl, .pdf-capture .add-btn { display: none !important; }
 
   @media print {
+    :root { --rh: 23px; }
     body { background: #fff; padding: 0; }
     .toolbar, .options, .hint, .ctl, .add-btn { display: none !important; }
     .sheet { width: 100%; border: none; padding: 0; }
@@ -176,6 +177,7 @@
   function fitOneLine(e) {
     if (!e || e.tagName !== 'INPUT' || e.type !== 'text' || !e.closest('.sheet')) return;
     e.style.fontSize = '';
+    if (e === document.activeElement) return;   // 入力中の欄は縮めない（打ち終わってから収める）
     var cs = getComputedStyle(e), base = parseFloat(cs.fontSize);
     var avail = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
     if (!e.value || avail <= 0) return;
@@ -183,6 +185,8 @@
     var w = fitCanvas.measureText(e.value).width;
     if (w > avail) e.style.fontSize = Math.max(base * 0.45, Math.floor(base * avail / w * 10) / 10) + 'px';
   }
+  document.addEventListener('focusin', function (e) { fitOneLine(e.target); });
+  document.addEventListener('focusout', function (e) { var t = e.target; setTimeout(function () { fitOneLine(t); }, 0); });
   function fitAll() { document.querySelectorAll('.sheet input[type="text"]').forEach(fitOneLine); }
 
   /* ---------- 計算 ---------- */
@@ -193,7 +197,7 @@
   function recalc() {
     SECS.forEach(function (c) {
       document.querySelectorAll('tr[data-sec="' + c.key + '"]').forEach(function (tr, i) {
-        var r = rows[c.key][i]; tr.querySelector('.c-amt').textContent = hasAmount(r) ? yen(amount(r)) : '';
+        var r = rows[c.key][i]; tr.querySelector('.amt').textContent = hasAmount(r) ? yen(amount(r)) : '';
       });
       $('sub-' + c.key).textContent = yen(subOf(c.key));
     });
@@ -241,13 +245,14 @@
         ins.type = del.type = 'button'; ins.title = 'この行の下に1行追加'; del.title = 'この行を削除';
         ins.addEventListener('click', function () { insertRow(c.key, i + 1); });
         del.addEventListener('click', function () { removeRow(c.key, i); });
-        ctl.appendChild(ins); ctl.appendChild(del); name.appendChild(ctl); tr.appendChild(name);
+        ctl.appendChild(ins); ctl.appendChild(del); tr.appendChild(name);
+        if (i > 0 && i === rows[c.key].length - 1) tr.classList.add('last');
         var q = bindInput(el('input'), r, 'qty'); q.inputMode = 'decimal'; tr.appendChild(cell('c-qty', q));
         var p = bindInput(el('input'), r, 'price', true); p.inputMode = 'decimal'; tr.appendChild(cell('c-price', p));
-        tr.appendChild(el('td', 'c-amt'));
+        var am = el('td', 'c-amt'); am.appendChild(el('span', 'amt')); am.appendChild(ctl); tr.appendChild(am);
         tr.addEventListener('focusin', function () {
-          document.querySelectorAll('tr.cur').forEach(function (o) { if (o !== tr) { o.classList.remove('cur'); fitOneLine(o.querySelector('input')); } });
-          tr.classList.add('cur'); fitOneLine(tr.querySelector('input'));
+          document.querySelectorAll('tr.cur').forEach(function (o) { if (o !== tr) o.classList.remove('cur'); });
+          tr.classList.add('cur');
         });
         body.appendChild(tr);
       });
