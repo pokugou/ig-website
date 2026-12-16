@@ -228,6 +228,8 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       <div class="rod-set">
         <h4>竿全体（上の図）<button type="button" class="sample">見本の寸法を入れる（ベイト・全長1750）</button></h4>
         <div class="fs">
+          <label>継ぎ方<select data-k="joint"><option>ワンピース</option><option>センターツーピース</option><option selected>バットジョイント</option></select></label>
+          <label class="j-pos">継ぎ目の位置 mm（先端から）<input type="text" data-k="jpos" value="" inputmode="decimal" placeholder="空欄なら真ん中"></label>
           <label>全長 mm<input type="text" data-k="total" value="1890" inputmode="decimal"></label>
           <label class="wide">ガイド間隔 mm（先端から順に、カンマ区切り）<input type="text" data-k="gaps" value="140,160,180,200,240"></label>
           <label>ダブルフットの数（元側から）<input type="text" data-k="dbl" value="3" inputmode="decimal"></label>
@@ -235,7 +237,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
           <label>糸の色を変える数（トップから）<input type="text" data-k="tipN" value="" inputmode="decimal"></label>
           <label>その糸の色<select data-k="tipColor"><option>黒</option><option selected>赤</option><option>白</option><option>銀</option><option>金</option><option>青</option><option>緑</option><option>黄</option><option>オレンジ</option><option>ピンク</option><option>紫</option></select></label>
           <label>ほかの糸の色<select data-k="wrap"><option>黒</option><option>赤</option><option>白</option><option>銀</option><option>金</option><option>青</option><option>緑</option><option>黄</option><option>オレンジ</option><option>ピンク</option><option>紫</option></select></label>
-          <label>飾り巻きの位置 mm（竿の継ぎ目側から）<input type="text" data-k="rings" value="80,180"></label>
+          <label>飾り巻きの位置 mm（手元の手前から）<input type="text" data-k="rings" value="80,180"></label>
         </div>
         <h4>手元（下の図）</h4>
         <div class="fs">
@@ -362,7 +364,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
   /* ---------- 竿の図面 ---------- */
   var COLORS = { '黒': '#2b2b2b', '赤': '#ea4a3d', '白': '#ffffff', '銀': '#b9bcc0', '金': '#c9a227', '青': '#2b62c9', '緑': '#2f8f4e', '黄': '#f2cf1d', 'オレンジ': '#f08a24', 'ピンク': '#ee6fa5', '紫': '#7a4bb0' };
   var ROD_GRIP = { seat: 'スピニング', g1: '15', g2: '3', g3: '126', g4: '35', g5: '380', g6: '80', g7: '12' };
-  var ROD_BLANK = Object.assign({ total: '', gaps: '', dbl: '3', tipLen: '', tipN: '', tipColor: '赤', wrap: '黒', rings: '80,180' }, ROD_GRIP);
+  var ROD_BLANK = Object.assign({ joint: 'バットジョイント', jpos: '', total: '', gaps: '', dbl: '3', tipLen: '', tipN: '', tipColor: '赤', wrap: '黒', rings: '80,180' }, ROD_GRIP);
   var ROD_SAMPLE = { total: '1750', gaps: '35,40,45,50,60,80,105,130,160,210', dbl: '3', tipLen: '230', tipN: '5', tipColor: '赤', wrap: '黒', rings: '80,180', seat: 'ベイト', g1: '15', g2: '3', g3: '126', g4: '35', g5: '380', g6: '80', g7: '12' };
   function half(v) { return String(v == null ? '' : v).replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
   function mm(v) { var n = parseFloat(half(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
@@ -402,19 +404,31 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     var grip = g[0] + g[1] + g[2] + g[4], total = mm(d.total), gaps = mmList(d.gaps);
     var sum = gaps.reduce(function (a, b) { return a + b; }, 0);
 
-    /* ===== 上：竿全体（先端〜手元の手前） ===== */
+    /* 継ぎ方：バットジョイント＝上は手元を外した竿だけ。ワンピース・センターツーピース＝上も竿尻まで通して描く */
+    var butt = d.joint !== 'ワンピース' && d.joint !== 'センターツーピース', center = d.joint === 'センターツーピース', SH = butt ? 0 : 26, gripSpot = null;
+    sheet.querySelector('.rod-set .j-pos').style.display = center ? '' : 'none';
+
+    /* ===== 上：竿全体 ===== */
     var L = total > grip ? total - grip : total;
     if (total && total <= grip) warn.push('全長が手元の長さ（' + r1(grip) + 'mm）より短くなっています。');
     if (sum > L) { if (total) warn.push('ガイド間隔の合計（' + r1(sum) + 'mm）が、手元を除いた長さ（' + r1(L) + 'mm）を超えています。'); L = sum * 1.05; }
     if (L > 0) {
-      var X0 = 24, X1 = 1176, k = (X1 - X0) / L, Y = 108, DY = 48;
-      var X = function (v) { return X0 + v * k; }, hw = function (v) { return 1.7 + 3 * Math.min(1, v / L); };
-      var poly = function (a, b, fill, extra) { path('M' + r1(X(a)) + ' ' + r1(Y - hw(a)) + 'L' + r1(X(b)) + ' ' + r1(Y - hw(b)) + 'V' + r1(Y + hw(b)) + 'L' + r1(X(a)) + ' ' + r1(Y + hw(a)) + 'z', fill, extra); };
+      var full = butt ? L : L + grip, sizeOk = total > grip && sum <= total - grip, J = 0, GAP = 0;
+      if (center) {
+        J = mm(d.jpos) || full / 2; GAP = 36;
+        if (J >= L) { warn.push('継ぎ目の位置（' + r1(J) + 'mm）が手元にかかっています。'); J = L / 2; sizeOk = false; }
+      }
+      var X0 = 24, X1 = 1176, k = (X1 - X0 - GAP) / full, Y = 108, DY = 48;
+      var X = function (v) { return X0 + v * k + (J && v > J ? GAP : 0); }, hw = function (v) { return 1.7 + (butt ? 3 : 2.2) * Math.min(1, v / L); };
+      var poly = function (a, b, fill, extra) {
+        if (J && a < J && b > J) { poly(a, J, fill, extra); poly(J + 0.001, b, fill, extra); return; }   // 継ぎ目で2本に分ける
+        path('M' + r1(X(a)) + ' ' + r1(Y - hw(a)) + 'L' + r1(X(b)) + ' ' + r1(Y - hw(b)) + 'V' + r1(Y + hw(b)) + 'L' + r1(X(a)) + ' ' + r1(Y + hw(a)) + 'z', fill, extra);
+      };
       var tip = Math.min(mm(d.tipLen), L);
       if (tip < L) poly(tip, L, BL);
       if (tip > 0) poly(0, tip, '#fff', 'stroke="#aaa" stroke-width="0.7"');
       var wrapAt = function (x, w, c, fwd) {   // 糸巻き（x から w の長さ。fwd=ガイド側が厚い向き）
-        var v = (x - X0) / k, t = hw(Math.max(0, v)) + 1.1, up = 2.2, a = fwd ? up : 0, b = fwd ? 0 : up, light = c === '#ffffff';
+        var v = (x - X0 - (J && x > X(J) + GAP / 2 ? GAP : 0)) / k, t = hw(Math.max(0, v)) + 1.1, up = 2.2, a = fwd ? up : 0, b = fwd ? 0 : up, light = c === '#ffffff';
         path('M' + r1(x) + ' ' + r1(Y - t - a) + 'L' + r1(x + w) + ' ' + r1(Y - t - b) + 'V' + r1(Y + t) + 'H' + r1(x) + 'z', c, light ? 'stroke="#999" stroke-width="0.6"' : '');
         line(x, Y + t * 0.35, x + w, Y + t * 0.35, light ? '#bbb' : '#fff', 0.9);
       };
@@ -422,6 +436,12 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       var main = COLORS[d.wrap] || COLORS['黒'], tipC = COLORS[d.tipColor] || COLORS['赤'], tipN = Math.round(mm(d.tipN)), dbl = Math.round(mm(d.dbl)), n = gaps.length;
       // 飾り巻き（継ぎ目側から）
       mmList(d.rings).forEach(function (v, i) { if (v < L - sum) { var w = i === 0 ? 15 : 9, t = hw(L - v) + 1.2; rect(X(L - v) - w / 2, Y - t, w, t * 2, main, main === '#ffffff' ? 'stroke="#999" stroke-width="0.6"' : ''); } });
+      // 継ぎ目（元側の竿から出た差し込みと、両側の補強巻き）
+      if (J) {
+        var jx = X(J), jt = hw(J), jEx = main === '#ffffff' ? 'stroke="#999" stroke-width="0.6"' : '';
+        rect(jx + GAP - 22, Y - jt * 0.72, 23, jt * 1.44, CB, 'rx="1"');
+        rect(jx - 15, Y - jt - 1.3, 15, jt * 2 + 2.6, main, jEx); rect(jx + GAP, Y - jt - 1.3, 11, jt * 2 + 2.6, main, jEx);
+      }
       // トップガイド
       var first = gaps.length ? gaps[0] * k : 60, tw = Math.min(17, first * 0.45);
       ring(X0 + 4, Y - 3, 8, 2.4); line(X0 + 3, Y - 4, X0 + Math.min(12, first * 0.3), Y - 1, '#555', 1.2);
@@ -445,14 +465,26 @@ Line(PE):~4 product by GZ JAPAN</textarea>
         }
       });
       // 寸法線
-      line(X0, DY, X1, DY); line(X0, DY - 4, X0, Y + 6); line(X1, DY - 18, X1, Y - 6);
+      line(X0, DY, X1, DY); line(X0, DY - 4, X0, Y + 6); line(X1, DY - 18, X1, Y - (butt ? 6 : 13));
       pos = 0;
       gaps.forEach(function (gp) { var a = X(pos), b = X(pos + gp); pos += gp; line(b, DY, b, Y - 8); fitText((a + b) / 2, DY + 19, String(r1(gp)), b - a - 8); });
+      if (!butt) {
+        gripSpot = h.length;   // 手元の絵は、下の図を描いたあとで縮めてここに入れる
+        if (sizeOk) {
+          var yT = Y + 48;
+          line(X0, Y + 9, X0, yT + 4); line(X1, Y + 13, X1, yT + 4);
+          if (J) {
+            var e1 = X(J), e2 = e1 + GAP;
+            line(e1, Y + 8, e1, yT + 4); line(e2, Y + 8, e2, yT + 4);
+            dim(X0, e1, yT, '#1　' + r1(J) + 'mm'); dim(e2, X1, yT, '#2　' + r1(total - J) + 'mm');
+          } else dim(X0, X1, yT, '全長 ' + r1(total) + 'mm');
+        }
+      }
     }
 
     /* ===== 下：手元の拡大図 ===== */
     if (grip > 0 && g[2] > 0) {
-      var GX0 = 520, GX1 = 1176, q = (GX1 - GX0) / grip, C = 198, v = 1.3;   // q=横の倍率 v=太さの倍率
+      var GX0 = 520, GX1 = 1176, q = (GX1 - GX0) / grip, C = 198 + SH, v = 1.3, artFrom = h.length;   // q=横の倍率 v=太さの倍率
       var P = function (m) { return GX0 + m * q; };
       var xA = P(0), xB = P(g[0]), xC = P(g[0] + g[1]), xD = P(g[0] + g[1] + g[2]), xE = P(g[0] + g[1] + g[2] + g[3]), xZ = P(grip);
       var cap = Math.min(g[6] * q, xZ - xE), xCap = xZ - cap, xR = Math.max(xE, xCap - g[5] * q);
@@ -484,8 +516,19 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       // リアグリップとエンドキャップ
       if (xCap > xR && g[5] > 0) path('M' + r1(xR + 2) + ' ' + sy(-12.5) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(-13) + ' ' + r1(xCap) + ' ' + sy(-15.6) + 'V' + sy(15.6) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(13) + ' ' + r1(xR + 2) + ' ' + sy(12.5) + 'Q' + r1(xR - 0.5) + ' ' + sy(0) + ' ' + r1(xR + 2) + ' ' + sy(-12.5) + 'z', GR);
       if (cap > 0) { var sv = Math.min(3, cap * 0.3); rect(xCap, sy(-15.6), sv, 31.2 * v, SV); rect(xCap + sv, sy(-15.6), cap - sv, 31.2 * v, GR, 'rx="3"'); }
+      if (!butt) {
+        var art = h.slice(artFrom);
+        if (gripSpot != null) {
+          var kx = k / q, ky = 0.45;
+          h = h.slice(0, gripSpot) + '<g transform="matrix(' + kx.toFixed(4) + ' 0 0 ' + ky + ' ' + r1(X(L) - GX0 * kx) + ' ' + r1(Y - C * ky) + ')">' + art + '</g>' + h.slice(gripSpot);
+        }
+        // 竿が先へ続いていることを示す切れ目
+        var bt = 6.6 * v, wave = function (x) { return 'C' + (x + 7) + ' ' + r1(C + bt * 0.4) + ' ' + (x - 7) + ' ' + r1(C - bt * 0.4) + ' ' + x + ' ' + r1(C - bt); };
+        path('M' + (GX0 - 62) + ' ' + r1(C + bt) + wave(GX0 - 62) + 'H' + GX0 + 'V' + r1(C + bt) + 'z', BL);
+        path('M' + (GX0 - 68) + ' ' + r1(C + bt) + wave(GX0 - 68), 'none', 'stroke="#2b2b2b" stroke-width="1.4"');
+      }
       // 寸法線（3段）
-      var yA = 274, yB = 312, yC = 350, u = function (a, b, t) { return r1(t) + (b - a >= 64 ? 'mm' : ''); };
+      var yA = 274 + SH, yB = 312 + SH, yC = 350 + SH, u = function (a, b, t) { return r1(t) + (b - a >= 64 ? 'mm' : ''); };
       line(xA, C + 11, xA, yC + 4); line(xZ, C + 22, xZ, yC + 4); line(xD, C + 24, xD, yB + 4);
       if (xC > xB) line(xB, C + 12, xB, yB + 4); line(xC, C + 14, xC, yB + 4);
       if (g[0] > 0) dim(xA, xB, yB, String(r1(g[0]))); if (g[1] > 0) dim(xB, xC, yB, String(r1(g[1])));
@@ -494,7 +537,7 @@ Line(PE):~4 product by GZ JAPAN</textarea>
       if (g[5] > 0 && xCap > xR) { line(xR, C + 18, xR, yA + 4); line(xCap, C + 22, xCap, yA + 4); dim(xR, xCap, yA, u(xR, xCap, g[5])); }
       dim(xA, xZ, yC, r1(grip) + 'mm 前後');
     }
-    svg.setAttribute('viewBox', '0 0 1200 362');
+    svg.setAttribute('viewBox', '0 0 1200 ' + (362 + SH));
     svg.innerHTML = h;
     sheet.querySelector('.rod-set .warn').textContent = warn.length ? '⚠ ' + warn.join(' ') : '';
   }
@@ -552,7 +595,8 @@ Line(PE):~4 product by GZ JAPAN</textarea>
     sheet.querySelector('.f-model').addEventListener('input', redraw);
     sheet.querySelector('.rod-set .sample').addEventListener('click', function () {
       if (mmList(getRod(sheet).gaps).length && !confirm('図の数字を見本の寸法に入れ替えますか？（図以外の欄は変わりません）')) return;
-      setRod(sheet, ROD_SAMPLE); redraw();
+      var now = getRod(sheet);   // 継ぎ方は選んだまま
+      setRod(sheet, Object.assign({}, ROD_SAMPLE, { joint: now.joint, jpos: now.jpos })); redraw();
     });
   }
 
