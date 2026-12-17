@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>インボイス（COMMERCIAL INVOICE） | IG Rod Planning</title>
+<meta name="robots" content="noindex, nofollow" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #111; --sub: #555; --line: #999; --line2: #d6d6d6; --red: #cc2200; --bg: #f2f2f0; --paper: #fff; --rh: 26px; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; padding: 1.6rem 1rem 4rem; }
+
+  .toolbar { max-width: 794px; margin: 0 auto 0.6rem; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .toolbar .back { font-size: 0.82rem; font-weight: 700; color: var(--sub); text-decoration: none; margin-right: auto; }
+  .toolbar .back:hover { color: var(--red); }
+  .toolbar .history-link { display: inline-flex; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--ink); text-decoration: none; padding: 0.6rem 1.2rem; border: 1px solid var(--ink); background: #fff; }
+  .toolbar .history-link:hover { background: var(--red); border-color: var(--red); color: #fff; }
+  .toolbar button { font-family: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.6rem 1.2rem; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  .toolbar button:hover { background: var(--red); border-color: var(--red); }
+  .toolbar button.secondary { background: #fff; color: var(--ink); }
+  .toolbar button.secondary:hover { background: #eee; color: var(--ink); border-color: var(--ink); }
+  .options { max-width: 794px; margin: 0 auto 0.9rem; display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--sub); align-items: center; }
+  .options label { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .options select { font-family: inherit; font-size: 0.8rem; padding: 0.15rem 0.3rem; }
+  .editing-badge { display: none; font-weight: 700; color: var(--red); }
+  .editing .editing-badge { display: inline; }
+  #btn-save-new { display: none; }
+  .editing #btn-save-new { display: inline-block; }
+  .hint { max-width: 794px; margin: 0 auto 0.9rem; font-size: 0.76rem; color: var(--sub); }
+
+  /* 用紙（元のエクセルの書式に合わせた英文インボイス） */
+  .sheet { width: 794px; max-width: 100%; margin: 0 auto; background: var(--paper); border: 1px solid #ddd; padding: 1.6rem 1.6rem 1.8rem; font-family: 'Noto Serif', 'Times New Roman', serif; font-size: calc(var(--rh) * 0.5); }
+  .sheet input, .sheet textarea { font-family: inherit; color: inherit; background: transparent; border: none; width: 100%; font-size: inherit; border-radius: 0; line-height: 1.35; }
+  .sheet textarea { resize: none; display: block; overflow: hidden; }
+  .sheet input:focus, .sheet textarea:focus { outline: none; background: #fff8e0; }
+  .sheet ::placeholder { color: #c4c4c4; }
+  .sheet h1 { text-align: center; font-size: 1.9rem; font-weight: 900; letter-spacing: 0.02em; border: 2px solid var(--ink); border-bottom: none; padding: 0.15rem 0 0.1rem; line-height: 1.25; }
+  .frame { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); }
+  .col { display: flex; flex-direction: column; }
+  .col.L { border-right: 1px solid var(--ink); }
+  .box { border-bottom: 1px solid var(--ink); padding: 0.15rem 0.4rem 0.25rem; }
+  .col > .box:last-child, .col > .pair:last-child .box { border-bottom: none; }
+  .box.grow { flex: 1; display: flex; flex-direction: column; }
+  .box.grow textarea { flex: 1; }
+  .lab { font-size: 0.86em; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; }
+  .pair .box + .box { border-left: 1px solid var(--ink); }
+  .shipper textarea:first-line { font-weight: 700; }
+  .inv { display: grid; grid-template-columns: 1fr 9.5rem; gap: 0.6rem; align-items: center; }
+  .inv input[type="date"] { text-align: center; }
+  .mini { font-family: 'Noto Sans JP', sans-serif; font-size: 0.66rem; font-weight: 700; color: var(--sub); background: #fff; border: 1px solid var(--line2); padding: 0.05rem 0.4rem; cursor: pointer; white-space: nowrap; }
+  .mini:hover { background: var(--ink); color: #fff; }
+
+  table.goods { width: 100%; border-collapse: collapse; table-layout: fixed; border: 2px solid var(--ink); border-top: none; }
+  table.goods th { font-weight: 400; font-size: 0.92em; border-bottom: 1px solid var(--ink); border-left: 1px solid var(--ink); padding: 0.1rem 0.3rem; text-align: left; }
+  table.goods th:first-child, table.goods td:first-child { border-left: none; }
+  table.goods td { border-left: 1px solid var(--line2); height: var(--rh); padding: 0; vertical-align: middle; }
+  table.goods td input { padding: 0 0.35rem; height: calc(var(--rh) - 1px); }
+  td.marks { position: relative; vertical-align: top; border-right: 1px solid var(--line2); }
+  td.marks textarea { position: absolute; inset: 0; padding: 0.4rem 0.4rem; height: 100%; }
+  .c-qty input, .c-qty { text-align: right; } .c-unit input, .c-unit { text-align: left; }
+  .c-price input, .c-price { text-align: right; }
+  table.goods td.c-amt { text-align: right; padding: 0 0.4rem; white-space: nowrap; position: relative; }
+  tr.subh td { font-size: 1em; }
+  tr.subh .u { text-decoration: underline; text-align: center; }
+  tr.subh input.u { text-decoration: underline; }
+  tr.subh td.c-qty { text-align: center; }
+  tr.total td { border-top: 1px solid var(--ink); font-weight: 700; }
+  tr.total td.lbl { padding-left: 0.35rem; letter-spacing: 0.05em; }
+  tr.total td.c-qty, tr.total td.c-unit { padding: 0 0.35rem; }
+  .del { position: absolute; right: -1.7rem; top: 50%; transform: translateY(-50%); width: 1.4rem; height: 1.4rem; font-size: 0.7rem; line-height: 1; border: 1px solid var(--line2); background: #fff; color: var(--sub); cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+  .del:hover { background: var(--ink); color: #fff; }
+  .add-row { margin-top: 0.4rem; font-family: 'Noto Sans JP', sans-serif; font-size: 0.75rem; font-weight: 700; color: #1a7a3c; background: #fff; border: 1px dashed #1a7a3c; padding: 0.3rem 0.8rem; cursor: pointer; }
+  .add-row:hover { background: #1a7a3c; color: #fff; }
+  .sign { display: grid; grid-template-columns: 1fr 19rem; margin-top: 1.4rem; }
+  .sign .s { grid-column: 2; text-align: center; }
+  .sign .s .ln { border-top: 1px solid var(--ink); padding-top: 0.15rem; }
+  .sign .s input { text-align: center; }
+
+  /* スマホ：上の欄は1列に、品目の表は横にスクロール */
+  @media screen and (max-width: 800px) {
+    body:not(.pdf-capture) { padding: 1rem 0.5rem 3rem; --rh: 30px; }
+    body:not(.pdf-capture) .sheet { padding: 1rem 0.6rem 1.2rem; font-size: 0.9rem; }
+    body:not(.pdf-capture) .sheet h1 { font-size: 1.3rem; }
+    body:not(.pdf-capture) .frame { grid-template-columns: 1fr; }
+    body:not(.pdf-capture) .col.L { border-right: none; border-bottom: 1px solid var(--ink); }
+    body:not(.pdf-capture) .goods-wrap { overflow-x: auto; padding-right: 1.9rem; }
+    body:not(.pdf-capture) table.goods { min-width: 640px; }
+    body:not(.pdf-capture) .sign { grid-template-columns: 1fr; }
+    body:not(.pdf-capture) .sign .s { grid-column: 1; }
+  }
+
+  .pdf-capture .toolbar, .pdf-capture .options, .pdf-capture .hint { visibility: hidden; }
+  .pdf-capture .sheet { width: 794px; max-width: none; margin: 0; border: none; }
+  .pdf-capture .del, .pdf-capture .add-row, .pdf-capture .mini { display: none !important; }
+
+  @media print {
+    :root { --rh: 23px; }
+    body { background: #fff; padding: 0; }
+    .toolbar, .options, .hint, .del, .add-row, .mini { display: none !important; }
+    .sheet { width: 100%; border: none; padding: 0; }
+    @page { size: A4; margin: 1cm; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <a class="back" href="tools.html#documents">← 書類トップ</a>
+    <a class="history-link" href="commercial-invoice-history.html">📋 インボイス一覧 →</a>
+    <button type="button" class="secondary" id="btn-reset">新規</button>
+    <button type="button" class="secondary" id="btn-print">印刷</button>
+    <button type="button" class="secondary" id="btn-save-only">保存のみ</button>
+    <button type="button" class="secondary" id="btn-save-new" title="上書きせずに、別の記録として保存一覧に追加します">＋新しく保存</button>
+    <button type="button" id="btn-save">PDFとして保存</button>
+  </div>
+  <div class="options">
+    <label>通貨 <select id="f-currency"><option value="JPY">円（¥）</option><option value="USD">ドル（US$）</option></select></label>
+    <span class="editing-badge">✎ 保存済みのインボイスを編集中（保存すると上書きされます。別の記録として残すときは「＋新しく保存」）</span>
+  </div>
+  <p class="hint">「新規」を押すと、差出人・宛先・港・マークなどは前回保存したインボイスの内容が自動で入り、品目だけ空になります。数量と単価を入れると金額と合計が自動で出ます。PDFはA4 1枚に収まります。</p>
+
+  <div class="sheet" id="sheet">
+    <h1>COMMERCIAL INVOICE</h1>
+    <div class="frame">
+      <div class="col L">
+        <div class="box shipper"><div class="lab">(1) Shipper/Exporter</div><textarea id="f-shipper" rows="4" placeholder="NAME&#10;ADDRESS&#10;CITY  COUNTRY&#10;TEL:"></textarea></div>
+        <div class="box"><div class="lab">(2) For Account &amp; Risk of Messrs.</div><textarea id="f-consignee" rows="4" placeholder="Company name&#10;Address&#10;&#10;Contact  TEL:"></textarea></div>
+        <div class="box"><div class="lab">(3) Notify Party <button type="button" class="mini" id="btn-same">(2)と同じにする</button></div><textarea id="f-notify" rows="4"></textarea></div>
+        <div class="pair">
+          <div class="box"><div class="lab">(4) Port of loading</div><input type="text" id="f-port"></div>
+          <div class="box"><div class="lab">(5) Final destination</div><input type="text" id="f-dest"></div>
+        </div>
+        <div class="pair">
+          <div class="box"><div class="lab">(6) Carrier</div><input type="text" id="f-carrier"></div>
+          <div class="box"><div class="lab">(7) Sailing on or about</div><input type="text" id="f-sailing"></div>
+        </div>
+      </div>
+      <div class="col R">
+        <div class="box"><div class="lab">(8) No. &amp; date of invoice</div><div class="inv"><input type="text" id="f-no"><input type="date" id="f-date"></div></div>
+        <div class="box"><div class="lab">(9) No. &amp; date of L/C</div><input type="text" id="f-lc"></div>
+        <div class="box"><div class="lab">(10) L/C issuing bank</div><textarea id="f-bank" rows="3"></textarea></div>
+        <div class="box grow"><div class="lab">(11) Remarks :</div><textarea id="f-remarks"></textarea></div>
+      </div>
+    </div>
+    <div class="goods-wrap">
+      <table class="goods">
+        <colgroup><col style="width:19%"><col style="width:33%"><col style="width:8%"><col style="width:8%"><col style="width:15%"><col style="width:17%"></colgroup>
+        <thead><tr><th>(12) Marks &amp; Nos.</th><th>(13) Description of goods</th><th colspan="2">(14) Quantity/Unit</th><th>(15) Unit-Price</th><th>(16) Amount</th></tr></thead>
+        <tbody id="goods"></tbody>
+      </table>
+      <button type="button" class="add-row" id="btn-add">＋ 品目の行を追加</button>
+    </div>
+    <div class="sign"><div class="s"><div style="height:2.6em"></div><div class="ln">(17) Signed by</div><input type="text" id="f-signer"></div></div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="pdf-download.js?v=5"></script>
+<script>
+  var SYNC_API = 'https://ig-sync.pokugou.workers.dev';
+  var STORE_KEY = 'comm-invoice-draft', RELOAD_KEY = 'comm-invoice-reload', TAG = '__commInvoice';
+  var MIN_ROWS = 19;   // 品目の行が少なくても、用紙の表はこの行数ぶんの高さにする
+  var currentId = null, items = [], marksEl = null;
+
+  function $(id) { return document.getElementById(id); }
+  function toHalf(s) { return String(s == null ? '' : s).replace(/[０-９．，－]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
+  function num(s) { var v = parseFloat(toHalf(s).replace(/[^0-9.-]/g, '')); return isNaN(v) ? 0 : v; }
+  function blank(s) { return String(s == null ? '' : s).trim() === ''; }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function enDate(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? MON[Number(m[2]) - 1] + '.' + Number(m[3]) + ',' + m[1] : ''; }   // 例：Nov.9,2020
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function cur() { return $('f-currency').value === 'USD' ? { sym: 'US$', dec: 2 } : { sym: '¥', dec: 0 }; }
+  function money(n) { var c = cur(); return (n < 0 ? '-' : '') + c.sym + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: c.dec, maximumFractionDigits: c.dec }); }
+  function moneyInput(s) { if (blank(s)) return ''; var c = cur(); return c.sym + num(s).toLocaleString('en-US', { minimumFractionDigits: c.dec, maximumFractionDigits: 2 }); }
+  function amountOf(r) { return Math.round(num(r.qty) * num(r.price) * 100) / 100; }
+  function used(r) { return !blank(r.desc) || !blank(r.qty) || !blank(r.price); }
+
+  /* ---------- 品目の表 ---------- */
+  function render() {
+    var tb = $('goods'); tb.innerHTML = '';
+    var fill = Math.max(MIN_ROWS - items.length, 1);
+    var sub = el('tr', 'subh');
+    var tdM = el('td', 'marks'); tdM.rowSpan = 1 + items.length + fill; tdM.appendChild(marksEl); sub.appendChild(tdM);
+    var g = el('td'); var gi = el('input', 'u'); gi.type = 'text'; gi.id = 'f-goods'; gi.value = state.goods; gi.addEventListener('input', function () { state.goods = gi.value; saveDraft(); }); g.appendChild(gi); sub.appendChild(g);
+    var q = el('td', 'c-qty'); q.appendChild(el('span', 'u', "Q'TY")); sub.appendChild(q);
+    sub.appendChild(el('td'));
+    var t = el('td', 'c-price'); var ti = el('input', 'u'); ti.type = 'text'; ti.id = 'f-terms'; ti.value = state.terms; ti.style.textAlign = 'right'; ti.addEventListener('input', function () { state.terms = ti.value; saveDraft(); }); t.appendChild(ti); sub.appendChild(t);
+    var a = el('td', 'c-amt'); a.appendChild(el('span', 'u', 'AMOUNT')); sub.appendChild(a);
+    tb.appendChild(sub);
+    items.forEach(function (r, i) {
+      var tr = el('tr'); tr.dataset.i = i;
+      [['desc', 'c-desc'], ['qty', 'c-qty'], ['unit', 'c-unit'], ['price', 'c-price']].forEach(function (f) {
+        var td = el('td', f[1]), inp = el('input'); inp.type = 'text'; inp.value = r[f[0]] || '';
+        if (f[0] === 'qty' || f[0] === 'price') inp.inputMode = 'decimal';
+        inp.addEventListener('input', function () { r[f[0]] = inp.value; recalc(); saveDraft(); });
+        if (f[0] === 'price') inp.addEventListener('blur', function () { inp.value = r.price = moneyInput(r.price); saveDraft(); });
+        if (f[0] === 'qty') inp.addEventListener('blur', function () { if (!blank(r.qty)) { inp.value = r.qty = toHalf(r.qty).replace(/[^0-9.]/g, ''); saveDraft(); } });
+        td.appendChild(inp); tr.appendChild(td);
+      });
+      var am = el('td', 'c-amt'); am.appendChild(el('span', 'v'));
+      var del = el('button', 'del', '✕'); del.type = 'button'; del.title = 'この行を削除';
+      del.addEventListener('click', function () {
+        if (used(r) && !confirm('この行を削除しますか？')) return;
+        items.splice(i, 1); if (!items.length) items.push(newItem()); render(); saveDraft();
+      });
+      am.appendChild(del); tr.appendChild(am); tb.appendChild(tr);
+    });
+    for (var k = 0; k < fill; k++) { var fr = el('tr', 'filler'); for (var c = 0; c < 5; c++) fr.appendChild(el('td')); tb.appendChild(fr); }
+    var tot = el('tr', 'total');
+    tot.appendChild(el('td'));
+    tot.appendChild(el('td', 'lbl', 'TOTAL'));
+    tot.appendChild(el('td', 'c-qty')); tot.appendChild(el('td', 'c-unit')); tot.appendChild(el('td'));
+    tot.appendChild(el('td', 'c-amt'));
+    tb.appendChild(tot);
+    recalc();
+  }
+  function recalc() {
+    document.querySelectorAll('#goods tr[data-i]').forEach(function (tr) {
+      var r = items[+tr.dataset.i];
+      tr.querySelector('.c-amt .v').textContent = blank(r.qty) || blank(r.price) ? '' : money(amountOf(r));
+    });
+    var tq = items.reduce(function (s, r) { return s + num(r.qty); }, 0);
+    var units = items.filter(function (r) { return !blank(r.qty); }).map(function (r) { return String(r.unit || '').trim(); });
+    var sameUnit = units.length && units.every(function (u) { return u === units[0]; }) ? units[0] : '';
+    var tr = document.querySelector('#goods tr.total'); if (!tr) return;
+    tr.querySelector('.c-qty').textContent = tq ? tq.toLocaleString('en-US') : '';
+    tr.querySelector('.c-unit').textContent = sameUnit;
+    tr.querySelector('.c-amt').textContent = items.some(function (r) { return !blank(r.price); }) ? money(totalOf()) : '';
+  }
+  function totalOf() { return Math.round(items.reduce(function (s, r) { return s + amountOf(r); }, 0) * 100) / 100; }
+  function newItem(unit) { return { desc: '', qty: '', unit: unit || 'PCS', price: '' }; }
+  $('btn-add').addEventListener('click', function () {
+    var last = items[items.length - 1];
+    items.push(newItem(last && last.unit)); render(); saveDraft();
+    var rows = document.querySelectorAll('#goods tr[data-i]'); rows[rows.length - 1].querySelector('input').focus();
+  });
+
+  /* ---------- 保存データ ---------- */
+  var FIELDS = { invNo: 'f-no', date: 'f-date', lcNo: 'f-lc', lcBank: 'f-bank', shipper: 'f-shipper', consignee: 'f-consignee', notify: 'f-notify', port: 'f-port', dest: 'f-dest', carrier: 'f-carrier', sailing: 'f-sailing', remarks: 'f-remarks', signer: 'f-signer', currency: 'f-currency' };
+  // 「新規」のとき、前回のインボイスから引き継ぐ項目
+  var CARRY = ['shipper', 'consignee', 'notify', 'port', 'dest', 'carrier', 'marks', 'goods', 'terms', 'currency', 'signer', 'remarks'];
+  var state = { goods: 'Fishing Rod Parts', terms: 'C&F/JAPAN' };
+  marksEl = el('textarea'); marksEl.id = 'f-marks'; marksEl.placeholder = 'TOKYO\nC/T NO.1\nMADE IN JAPAN';
+  marksEl.addEventListener('input', saveDraft);
+
+  function collect() {
+    var q = { id: currentId || ('ci-' + Date.now()), savedAt: new Date().toISOString() };
+    Object.keys(FIELDS).forEach(function (k) { q[k] = $(FIELDS[k]).value; });
+    q.marks = marksEl.value; q.goods = state.goods; q.terms = state.terms;
+    q.items = items.filter(used).map(function (r) { return { desc: r.desc || '', qty: r.qty || '', unit: r.unit || '', price: r.price || '' }; });
+    q.totalQty = items.reduce(function (s, r) { return s + num(r.qty); }, 0);
+    q.total = totalOf();
+    q[TAG] = true;
+    return q;
+  }
+  function populate(q) {
+    currentId = q.id || null;
+    Object.keys(FIELDS).forEach(function (k) { $(FIELDS[k]).value = q[k] != null ? q[k] : (k === 'currency' ? 'JPY' : ''); });
+    if (!$('f-currency').value) $('f-currency').value = 'JPY';
+    marksEl.value = q.marks || '';
+    state.goods = q.goods != null ? q.goods : 'Fishing Rod Parts';
+    state.terms = q.terms != null ? q.terms : 'C&F/JAPAN';
+    items = (q.items || []).map(function (r) { return { desc: r.desc || '', qty: r.qty || '', unit: r.unit || '', price: r.price || '' }; });
+    var lastUnit = items.length ? items[items.length - 1].unit : 'PCS';
+    while (items.length < 3) items.push(newItem(lastUnit));
+    document.body.classList.toggle('editing', !!currentId);
+    render();
+  }
+  // 新しいインボイス番号：IG-年月日-連番（同じ日にもう作ってあれば次の番号）
+  function nextNo(prev) {
+    var base = 'IG-' + todayIso().replace(/-/g, '') + '-', m = String(prev && prev.invNo || '').match(/^(IG-\d{8}-)(\d+)$/);
+    return base + (m && m[1] === base ? Number(m[2]) + 1 : 1);
+  }
+  function newFrom(prev) {
+    var q = { date: todayIso(), invNo: nextNo(prev), items: [] };
+    if (prev) CARRY.forEach(function (k) { if (prev[k] != null) q[k] = prev[k]; });
+    if (prev && prev.items && prev.items.length) q.items = [newItem(prev.items[prev.items.length - 1].unit)];
+    return q;
+  }
+  async function latestSaved() {
+    var res = await fetch(SYNC_API + '/paint?_=' + Date.now());
+    if (!res.ok) throw new Error('load failed');
+    var all = (await res.json()).filter(function (r) { return r[TAG]; });
+    all.sort(function (a, b) { return String(b.savedAt || '').localeCompare(String(a.savedAt || '')); });
+    return all[0] || null;
+  }
+  function saveDraft() { try { var d = collect(); d.id = currentId; d.items = items; localStorage.setItem(STORE_KEY, JSON.stringify(d)); } catch (e) {} }
+  Object.keys(FIELDS).forEach(function (k) { $(FIELDS[k]).addEventListener('input', saveDraft); });
+  $('f-currency').addEventListener('change', function () {
+    items.forEach(function (r) { r.price = moneyInput(r.price); });
+    render(); saveDraft();
+  });
+  $('btn-same').addEventListener('click', function () {
+    if (!blank($('f-notify').value) && !confirm('(3) Notify Party を (2) と同じ内容に書き換えますか？')) return;
+    $('f-notify').value = $('f-consignee').value; saveDraft();
+  });
+
+  (async function init() {
+    var data = null;
+    try {
+      var raw = localStorage.getItem(RELOAD_KEY);
+      if (raw) {
+        localStorage.removeItem(RELOAD_KEY); data = JSON.parse(raw);
+        if (data.__copy) { var c = data; data = newFrom(c); data.items = c.items || []; }
+      }
+    } catch (e) {}
+    if (!data) { try { data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {} }
+    if (data) { populate(data); return; }
+    populate(newFrom(null));
+    try { var prev = await latestSaved(); if (prev) populate(newFrom(prev)); } catch (e) {}
+  })();
+
+  $('btn-reset').addEventListener('click', async function () {
+    if (!confirm('新しいインボイスを作りますか？\n差出人・宛先などは前回保存した内容が入り、品目は空になります。（保存一覧の記録は消えません）')) return;
+    var prev = null;
+    try { prev = await latestSaved(); } catch (e) {}
+    populate(newFrom(prev)); saveDraft();
+  });
+  $('btn-print').addEventListener('click', function () { window.print(); });
+
+  async function saveToHistory(saveOnly) {
+    var q = collect();
+    try {
+      var res = await fetch(SYNC_API + '/paint?_=' + Date.now());
+      if (!res.ok) throw new Error('load failed');
+      var all = await res.json();
+      var idx = all.findIndex(function (r) { return r[TAG] && r.id === q.id; });
+      if (idx >= 0) { q.printed = all[idx].printed; all[idx] = q; } else all.push(q);
+      var put = await fetch(SYNC_API + '/paint', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(all) });
+      if (!put.ok) throw new Error('save failed');
+      currentId = q.id; document.body.classList.add('editing'); saveDraft();
+      return true;
+    } catch (e) {
+      console.error(e);
+      alert((saveOnly ? '' : 'PDFは作成しましたが、') + 'インボイス一覧への保存に失敗しました。');
+      return false;
+    }
+  }
+
+  /* ---------- PDF（A4縦・必ず1枚） ---------- */
+  function prepCapture() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    document.body.classList.add('pdf-capture');
+    var sheet = $('sheet'), limit = 794 * 281 / 194, rh = 26;   // A4（余白8mm）に入る高さ
+    do { document.documentElement.style.setProperty('--rh', rh + 'px'); rh -= 0.5; } while (sheet.offsetHeight > limit && rh >= 12);
+    var swaps = [];
+    document.querySelectorAll('.sheet input, .sheet textarea').forEach(function (e) {
+      var cs = getComputedStyle(e), isArea = e.tagName === 'TEXTAREA', tr = e.closest('tr[data-i]');
+      var emptyRow = tr && !used(items[+tr.dataset.i]);   // 何も入っていない行は「PCS」も出さない
+      var o = el('div', null, (emptyRow ? '' : e.type === 'date' ? enDate(e.value) : e.value) || ' ');
+      o.style.cssText = 'font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';text-align:' + cs.textAlign + ';text-decoration:' + cs.textDecorationLine + ';padding:' + cs.paddingTop + ' ' + cs.paddingRight + ' ' + cs.paddingBottom + ' ' + cs.paddingLeft + ';line-height:1.35;' +
+        (isArea ? 'white-space:pre-wrap;word-break:break-word;' + (e === marksEl ? 'position:absolute;inset:0;' : 'min-height:' + cs.height + ';') : 'white-space:nowrap;overflow:hidden;height:' + cs.height + ';display:flex;align-items:center;justify-content:' + (cs.textAlign === 'right' ? 'flex-end' : cs.textAlign === 'center' ? 'center' : 'flex-start') + ';') + 'width:100%;';
+      if (e.id === 'f-shipper') { var lines = String(e.value || '').split('\n'); o.textContent = ''; lines.forEach(function (l, i) { var s = el(i ? 'span' : 'b', null, l); o.appendChild(s); if (i < lines.length - 1) o.appendChild(document.createTextNode('\n')); }); }
+      swaps.push({ el: e, o: o, prev: e.style.display });
+    });
+    swaps.forEach(function (s) { s.el.style.display = 'none'; s.el.insertAdjacentElement('afterend', s.o); });
+    return function () {
+      swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
+      document.body.classList.remove('pdf-capture');
+      document.documentElement.style.removeProperty('--rh');
+    };
+  }
+  function shoot() { return html2canvas($('sheet'), { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000 }); }
+  function shortName(s) { return String(s || '').split('\n')[0].split(/[(（,，]/)[0].trim().replace(/[\\/:*?"<>|]/g, ''); }
+  function fileName() { return String($('f-date').value || todayIso()).replace(/-/g, '') + shortName($('f-consignee').value) + 'インボイス.pdf'; }
+  // 一覧の「PDF保存」用：保存済みのインボイスをこのページで描く
+  window.captureForBulk = async function () { var undo = prepCapture(); try { return await shoot(); } finally { undo(); } };
+
+  wireSaveOnly($('btn-save-only'), function () { return saveToHistory(true); });
+  wireSaveOnly($('btn-save-new'), async function () {
+    var prev = currentId; currentId = null;
+    var ok = await saveToHistory(true);
+    if (!ok) currentId = prev;
+    return ok;
+  });
+
+  $('btn-save').addEventListener('click', async function () {
+    var btn = this, label = btn.textContent;
+    btn.disabled = true; btn.textContent = '作成中…';
+    var win = window.pdfMobile ? null : window.open('', '_blank');
+    try { if (win) { win.document.write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:2rem">PDFを作成中です…数秒お待ちください</p>'); win.document.close(); } } catch (e) {}
+    if (window.pdfMobile && window.pdfBusy) pdfBusy('PDFを作成中です…');
+    try {
+      var canvas = await window.captureForBulk();
+      var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+      var pageW = 210, pageH = 297, margin = 8, imgW = pageW - margin * 2, imgH = imgW * canvas.height / canvas.width;
+      if (imgH > pageH - margin * 2) { imgH = pageH - margin * 2; imgW = imgH * canvas.width / canvas.height; }
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pageW - imgW) / 2, margin, imgW, imgH);
+      var name = fileName();
+      if (win) { (window.openPdfIn ? openPdfIn(win, pdf, name) : (win.location.href = pdf.output('bloburl'))); } else if (!window.pdfMobile) { pdf.save(name); }
+      if (window.showPdfDownload) showPdfDownload(pdf, name);
+      btn.textContent = '一覧に保存中…';
+      await saveToHistory();
+    } catch (e) {
+      console.error(e);
+      if (window.pdfBusy) pdfBusy('');
+      try { if (win) win.document.body.innerHTML = '<p style="font:16px sans-serif;padding:2rem">PDFの作成に失敗しました。元の画面に戻ってもう一度お試しください。</p>'; } catch (e2) {}
+      alert('PDFの作成に失敗しました。もう一度お試しください。');
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
+  });
+</script>
+<script>
+  (function () {
+    try {
+      var p = location.pathname + location.search, k = 'fresh:' + p;
+      if (/[?&]embed=1/.test(location.search)) return;
+      Promise.all([
+        fetch(p, { cache: 'force-cache' }).then(function (r) { return r.text(); }),
+        fetch(p + (p.indexOf('?') > -1 ? '&' : '?') + '_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); })
+      ]).then(function (t) {
+        var h = 0; for (var i = 0; i < t[1].length; i++) h = (h * 31 + t[1].charCodeAt(i)) | 0; h = String(h);
+        // 新しい版が出るたびに1回だけ読み込み直す（同じ版で何度も読み直さない）
+        if (t[0] !== t[1] && sessionStorage.getItem(k) !== h) { sessionStorage.setItem(k, h); fetch(p, { cache: 'reload' }).then(function () { location.reload(); }); }
+      }).catch(function () {});
+    } catch (e) {}
+  })();
+</script>
+<script src="arrow-nav.js"></script>
+</body>
+</html>

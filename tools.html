@@ -169,7 +169,7 @@
       </a>
     </div>
 
-    <div class="sec" id="documents"><h2>書類作成</h2><span>請求書・納品書・注文書・御見積書・特注見積書・原価計算書・ソリッド発注図・締め請求</span></div>
+    <div class="sec" id="documents"><h2>書類作成</h2><span>請求書・納品書・注文書・御見積書・特注見積書・原価計算書・インボイス（輸出用）・ソリッド発注図・締め請求</span></div>
 
     <div class="grid">
       <div class="doc">
@@ -235,6 +235,17 @@
         <div class="btns">
           <a class="primary" href="cost-sheet.html">新しく作る</a>
           <a class="secondary" href="cost-sheet-history.html">保存一覧</a>
+        </div>
+      </div>
+
+      <div class="doc">
+        <span class="icon">🌏</span>
+        <h2>インボイス（輸出用）</h2>
+        <p>海外発送用の英文インボイス（COMMERCIAL INVOICE）。差出人・宛先などは前回の内容が自動で入るので、品目と数量・単価を入れるだけ。</p>
+        <div class="recent" id="recent-comm-inv">読み込み中…</div>
+        <div class="btns">
+          <a class="primary" href="commercial-invoice.html">新しく作る</a>
+          <a class="secondary" href="commercial-invoice-history.html">保存一覧</a>
         </div>
       </div>
 
@@ -307,12 +318,13 @@
       showRecent('recent-estimate', all.filter(function (r) { return r.__estimate; }), function (r) { return r.customer ? r.customer + ' ' + (r.honor || '御中') : ''; });
       showRecent('recent-custom-est', all.filter(function (r) { return r.__customEstimate; }), function (r) { return r.customer ? r.customer + ' ' + (r.honor || '様') : ''; });
       showRecent('recent-cost', all.filter(function (r) { return r.__costSheet; }), function (r) { return r.product || ''; });
+      showRecent('recent-comm-inv', all.filter(function (r) { return r.__commInvoice; }), function (r) { return String(r.consignee || '').split('\n')[0].split(/[(（,，]/)[0].trim(); });
       showRecent('recent-solid', all.filter(function (r) { return r.__solid; }), function (r) { return r.title || ''; });
       showRecent('recent-po', all.filter(function (r) { return r.__po; }), function (r) { return r.to || ''; });
       showUnbilled(all.filter(function (r) { return r.__delivery && !/^dl-/.test(r.id || '') && !r.billedBy && r.customer; }));
     })
     .catch(function () {
-      ['recent-invoice', 'recent-delivery', 'recent-po', 'recent-estimate', 'recent-custom-est', 'recent-cost', 'recent-solid', 'unbilled'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      ['recent-invoice', 'recent-delivery', 'recent-po', 'recent-estimate', 'recent-custom-est', 'recent-cost', 'recent-comm-inv', 'recent-solid', 'unbilled'].forEach(function (id) { document.getElementById(id).textContent = ''; });
     });
 </script>
 <script>
