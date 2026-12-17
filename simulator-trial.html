@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>【お試し】カラーシミュレーター | IG Rod Planning</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="IG Rod Planningのカラーシミュレーター。パーツを選んでカラーをクリック。あなただけの配色を試してみてください。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=DM+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --black:#080808; --dark:#111111; --dark2:#181818; --dark3:#222222;
+      --red:#cc2200; --red2:#e83010;
+      --white:#f8f8f8; --gray:#d0d0d0; --gray2:#999999;
+      --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+      --bg:#ffffff; --fg:#111111; --fg2:#444444; --fg3:#888888;
+      --wborder:#e5e5e5; --wborder2:#d0d0d0;
+      --card-bg:#f7f7f7; --card-bg2:#efefef;
+      --section-bg:#f4f4f4;
+    }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Noto Sans JP','DM Sans',sans-serif; background:var(--bg); color:var(--fg); line-height:1.7; overflow-x:hidden; }
+
+    /* NAV */
+    nav { position:fixed; top:0; left:0; right:0; z-index:300; display:flex; align-items:center; justify-content:space-between; padding:0 2rem; height:68px; background:rgba(255,255,255,0.97); backdrop-filter:blur(24px); border-bottom:1px solid var(--wborder); }
+    .nav-logo { display:flex; align-items:center; text-decoration:none; flex-shrink:0; background:#111; padding:4px; border-radius:3px; }
+    .nav-menu { list-style:none; display:flex; align-items:center; gap:0; }
+    .nav-menu li { position:relative; }
+    .nav-menu li a { display:flex; align-items:center; height:68px; padding:0 1rem; font-size:0.8rem; font-weight:500; color:#555; text-decoration:none; white-space:nowrap; transition:color 0.2s; }
+    .nav-menu li a:hover { color:var(--fg); }
+    .has-drop > a::after { content:'▾'; font-size:0.55rem; opacity:0.45; margin-left:1px; }
+    .nav-dropdown { display:none; position:absolute; top:100%; left:0; min-width:160px; background:#fff; border:1px solid var(--wborder2); border-top:2px solid var(--red); list-style:none; padding:0.4rem 0; z-index:400; box-shadow:0 4px 16px rgba(0,0,0,0.08); }
+    .has-drop:hover > .nav-dropdown { display:block; }
+    .nav-dropdown li a { display:block; height:auto; padding:0.6rem 1.1rem; font-size:0.78rem; color:#666; }
+    .nav-dropdown li a:hover { color:var(--red); background:rgba(204,34,0,0.04); }
+    .has-subdrop { position:relative; }
+    .nav-subdropdown { display:none; position:absolute; left:100%; top:-1px; min-width:220px; background:#fff; border:1px solid var(--wborder2); border-top:2px solid var(--red); list-style:none; padding:0.4rem 0; z-index:500; box-shadow:4px 4px 16px rgba(0,0,0,0.08); }
+    .has-subdrop:hover > .nav-subdropdown { display:block; }
+    .nav-subdropdown li a { display:block; height:auto; padding:0.6rem 1.1rem; font-size:0.78rem; color:#666; }
+    .nav-subdropdown li a:hover { color:var(--red); background:rgba(204,34,0,0.04); }
+    .nav-genre { font-size:0.58rem; color:var(--red); letter-spacing:0.04em; margin-left:0.4rem; font-weight:600; }
+    .nav-btns { display:flex; align-items:center; gap:0.5rem; margin:0 0.8rem; flex-shrink:0; }
+    .nav-btn-order { display:inline-flex; align-items:center; height:34px; padding:0 1rem; border: 1.5px solid var(--red); color: var(--red); border-radius:3px; font-size:0.75rem; font-weight:700; text-decoration:none; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+    .nav-btn-contact { display:inline-flex; align-items:center; height:34px; padding:0 1rem; background:var(--red); color:#fff; border-radius:3px; font-size:0.75rem; font-weight:700; text-decoration:none; transition:background 0.2s; }
+    .nav-btn-contact:hover { background:var(--red2); }
+    .nav-social { display:flex; align-items:center; gap:0.9rem; margin-left:0.8rem; }
+    .nav-social a { display:flex; opacity:1; transition:opacity 0.2s; }
+    .nav-social a:hover { opacity:0.45; }
+    .hamburger { display:none; flex-direction:column; justify-content:center; gap:5px; width:36px; height:36px; cursor:pointer; background:none; border:none; padding:4px; }
+    .hamburger span { display:block; width:22px; height:2px; background:var(--fg); border-radius:2px; transition:transform 0.28s,opacity 0.28s; transform-origin:center; }
+    .hamburger.is-active span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+    .hamburger.is-active span:nth-child(2) { opacity:0; transform:scaleX(0); }
+    .hamburger.is-active span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+
+    /* PAGE HEADER */
+    .page-header { padding:10rem 3rem 4rem; position:relative; overflow:hidden; border-bottom:1px solid var(--wborder); background:var(--section-bg); }
+    .page-header-deco { position:absolute; inset:0; background:radial-gradient(ellipse 50% 60% at 50% 0%, rgba(204,34,0,0.05) 0%, transparent 60%); }
+    .page-header-content { position:relative; z-index:1; max-width:1200px; margin:0 auto; }
+    .eyebrow { display:inline-flex; align-items:center; gap:0.75rem; font-size:0.7rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:var(--red); margin-bottom:1rem; }
+    .eyebrow::before { content:''; display:block; width:28px; height:1px; background:var(--red); }
+    .page-title { font-size:clamp(2.5rem,6vw,4rem); font-weight:900; letter-spacing:-0.04em; line-height:1.05; margin-bottom:0.75rem; color:var(--fg); }
+    .page-sub { font-size:0.9rem; color:var(--fg3); font-weight:300; letter-spacing:0.04em; }
+
+    /* MAIN */
+    .main-wrap { max-width:1200px; margin:0 auto; padding:3rem 3rem 5rem; }
+
+    /* SIM WRAP */
+    .sim-wrap { max-width:1100px; margin:0 auto; padding:2.5rem 1.5rem 5rem; }
+
+    /* PREVIEW */
+    .sim-preview { background:#f0f0ee; border-radius:14px; padding:2rem 1.5rem 1.5rem; margin-bottom:2rem; border:1px solid var(--wborder); }
+    .sim-preview { position:sticky; top:68px; z-index:50; box-shadow:0 6px 16px rgba(0,0,0,.08); }
+    @media (max-width:700px) {
+      .sim-preview { padding:.6rem .6rem .5rem; margin-left:-.5rem; margin-right:-.5rem; }
+      .sim-preview-label { display:none; }
+      .mode-toggle { margin-bottom:6px; }
+      .rod-thumb-label { font-size:0.58rem; padding:2px 3px 1px; }
+      .rod-thumbs { gap:4px; }
+    }
+    .sim-preview-label { font-size:0.6rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#999; margin-bottom:1rem; }
+    #rod-diagram-container, .rod-clone { position:absolute; line-height:0; background:#fff; transition:width .5s ease, left .5s ease, top .5s ease; }
+    .rod-clone img { display:block; width:100%; mix-blend-mode:multiply; position:relative; z-index:1; }
+    .mode-toggle { display:inline-flex; border:1px solid #ccc; border-radius:999px; padding:3px; margin-bottom:10px; background:#fff; }
+    .mode-btn { border:0; background:none; padding:5px 16px; border-radius:999px; font-size:0.75rem; font-weight:700; color:#666; cursor:pointer; font-family:inherit; }
+    .mode-btn.active { background:#c0282d; color:#fff; }
+    #rod-3d { position:absolute; inset:0; z-index:5; background:radial-gradient(ellipse at 50% 40%, #dcdde0 0%, #c3c5c8 100%); cursor:grab; }
+    #rod-3d:active { cursor:grabbing; }
+    #rod-3d canvas { width:100% !important; height:100% !important; display:block; touch-action:none; }
+    .rod-3d-hint { position:absolute; right:10px; bottom:8px; z-index:6; font-size:0.65rem; color:#888; pointer-events:none; }
+    .sim-3d #rod-main { aspect-ratio:842/330; }
+    .rod-viewer { display:grid; grid-template-columns:1fr 150px; gap:12px; align-items:start; }
+    .rod-frame { position:relative; overflow:hidden; aspect-ratio:1200/400; background:#fff; border-radius:4px; }
+    .rod-thumbs { display:flex; flex-direction:column; gap:8px; }
+    .rod-thumb { display:block; padding:0; border:2px solid transparent; border-radius:6px; background:none; cursor:pointer; font-family:inherit; text-align:left; transition:border-color .2s; }
+    .rod-thumb .rod-frame { pointer-events:none; }
+    .rod-thumb-label { display:block; font-size:0.66rem; font-weight:700; letter-spacing:0.08em; color:#555; padding:4px 4px 2px; }
+    .rod-thumb:hover { border-color:#ccc; }
+    .rod-thumb.active { border-color:#c0282d; }
+    .rod-thumb.active .rod-thumb-label { color:#c0282d; }
+    @media (max-width:700px) {
+      .rod-viewer { grid-template-columns:1fr; }
+      .rod-thumbs { flex-direction:row; }
+      .rod-thumb { flex:1; min-width:0; }
+    }
+    #rod-svg { position:absolute; inset:0; }
+    .fx-layer { position:absolute; inset:0; background-size:100% 100%; background-repeat:no-repeat; pointer-events:none; }
+    .part-layer { position:absolute; inset:0; -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
+    .part-layer[data-part="blank"] { -webkit-mask-image:url(sim-masks/blank.png?v=20); mask-image:url(sim-masks/blank.png?v=20); }
+    .part-layer[data-part="tip"] { -webkit-mask-image:url(sim-masks/tip.png?v=20); mask-image:url(sim-masks/tip.png?v=20); }
+    .part-layer[data-part="thread"] { -webkit-mask-image:url(sim-masks/thread.png?v=20); mask-image:url(sim-masks/thread.png?v=20); }
+    .part-layer[data-part="tipthread"] { -webkit-mask-image:url(sim-masks/tipthread.png?v=20); mask-image:url(sim-masks/tipthread.png?v=20); }
+    .part-layer[data-part="reelseat"] { -webkit-mask-image:url(sim-masks/reelseat.png?v=20); mask-image:url(sim-masks/reelseat.png?v=20); }
+    .part-layer[data-part="pinline"] { -webkit-mask-image:url(sim-masks/pinline.png?v=3); mask-image:url(sim-masks/pinline.png?v=3); }
+    .part-layer[data-part="grip"] { -webkit-mask-image:url(sim-masks/grip.png?v=20); mask-image:url(sim-masks/grip.png?v=20); }
+    .sim-rod { display:block; width:100%; height:auto; }
+    #rod-diagram-container img { display:block; width:100%; mix-blend-mode:multiply; position:relative; z-index:1; }
+
+    /* CUSTOMIZER */
+    .sim-customizer { background:#fff; border:1px solid var(--wborder); border-radius:14px; padding:2rem; }
+    .customizer-heading { text-align:center; margin-bottom:2rem; padding-bottom:1.5rem; border-bottom:1px solid #f0f0f0; }
+    .customizer-heading h2 { font-size:1rem; font-weight:800; color:#111; letter-spacing:0.04em; margin-bottom:0.3rem; }
+    .customizer-heading p { font-size:0.78rem; color:#999; }
+
+    /* PARTS ROW */
+    .parts-row { display:flex; justify-content:center; gap:clamp(0.75rem,3vw,2.5rem); flex-wrap:wrap; margin-bottom:1.75rem; }
+    .part-card { display:flex; flex-direction:column; align-items:center; gap:0.5rem; }
+    .part-label { font-size:0.65rem; font-weight:700; color:#666; letter-spacing:0.02em; text-align:center; white-space:nowrap; }
+
+    /* COLOR CIRCLES */
+    .color-circle-btn { width:72px; height:72px; border-radius:50%; border:3px solid #e0e0e0; cursor:pointer; transition:transform 0.2s,box-shadow 0.2s,border-color 0.2s; position:relative; overflow:hidden; outline:none; padding:0; box-shadow:0 2px 8px rgba(0,0,0,0.12); }
+    .color-circle-btn:hover { transform:scale(1.07); box-shadow:0 4px 16px rgba(0,0,0,0.18); }
+    .color-circle-btn.active { border-color:var(--red); box-shadow:0 0 0 3px rgba(204,34,0,0.18); transform:scale(1.07); }
+    .circle-inner { display:block; width:100%; height:100%; border-radius:50%; transition:background 0.25s; }
+    .color-name-sm { font-size:0.6rem; color:#888; text-align:center; max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    /* SWATCH PANEL */
+    .swatch-panel { display:none; background:#f8f8f7; border:1px solid #e5e5e0; border-radius:12px; padding:1.5rem; margin-bottom:1.5rem; }
+    .swatch-panel.is-open { display:block; animation:slide-down 0.22s ease; }
+    @keyframes slide-down { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+    .swatch-panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+    .swatch-panel-title { font-size:0.78rem; font-weight:700; color:#333; letter-spacing:0.06em; text-transform:uppercase; }
+    .swatch-close-btn { background:none; border:none; cursor:pointer; color:#aaa; font-size:1rem; line-height:1; padding:0.2rem 0.4rem; border-radius:4px; transition:color 0.2s,background 0.2s; }
+    .swatch-close-btn:hover { color:#333; background:#ece9e9; }
+    .swatch-cat-label { font-size:0.6rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#bbb; margin:0.75rem 0 0.5rem; }
+    .swatches-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:0.5rem; }
+    .swatch-btn { display:flex; flex-direction:column; align-items:center; gap:0.3rem; background:none; border:none; cursor:pointer; padding:0; }
+    .swatch-color { width:100%; aspect-ratio:1; border-radius:6px; border:2px solid transparent; transition:transform 0.15s,box-shadow 0.15s; }
+    .swatch-btn:hover .swatch-color { transform:scale(1.1); }
+    .swatch-btn.selected .swatch-color { border-color:#111; box-shadow:0 0 0 2px var(--red); }
+    .swatch-num { font-size:0.56rem; color:#aaa; }
+
+    /* ACTION BUTTONS */
+    .sim-actions { display:flex; flex-direction:column; gap:0.6rem; margin-top:1.5rem; border-top:1px solid #f0f0f0; padding-top:1.5rem; }
+    .btn-order-main { display:flex; align-items:center; justify-content:center; padding:0.95rem 1.5rem; background:var(--red); color:#fff; border:none; border-radius:6px; font-size:0.88rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; transition:background 0.2s; letter-spacing:0.06em; }
+    .btn-order-main:hover { background:var(--red2); }
+    .btn-secondary { display:flex; align-items:center; justify-content:center; padding:0.78rem 1.5rem; background:#fff; color:#666; border:1px solid #e0e0e0; border-radius:6px; font-size:0.82rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.2s; }
+    .btn-secondary:hover { border-color:#aaa; color:#333; }
+    .share-toast { display:none; text-align:center; font-size:0.72rem; color:#4caf50; font-weight:600; padding:0.3rem 0; }
+    .share-toast.show { display:block; }
+
+    /* FOOTER */
+    footer { background:#fff; border-top:1px solid var(--wborder); padding:3.5rem 2rem 2rem; }
+    .footer-inner { max-width:1200px; margin:0 auto; }
+    .footer-nav-list { list-style:none; border-top:1px solid var(--wborder); }
+    .footer-nav-item { display:flex; align-items:center; border-bottom:1px solid var(--wborder); padding:1rem 0; gap:3rem; }
+    .footer-nav-en { font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; min-width:160px; color:var(--fg); }
+    .footer-nav-ja { font-size:0.8rem; color:var(--fg3); }
+    .footer-nav-item a { display:flex; align-items:center; gap:3rem; text-decoration:none; color:inherit; width:100%; transition:opacity 0.2s; }
+    .footer-nav-item a:hover { opacity:0.6; }
+    .footer-bottom { margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--wborder); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; }
+    .footer-copy { font-size:0.72rem; color:var(--fg3); letter-spacing:0.04em; }
+    .footer-social { display:flex; gap:1.2rem; }
+    .footer-social a { display:flex; opacity:0.55; transition:opacity 0.2s; }
+    .footer-social a:hover { opacity:1; }
+
+    @media(max-width:768px) {
+      nav .nav-menu { display:none; position:fixed; top:68px; left:0; right:0; height:calc(100vh - 68px); background:rgba(255,255,255,0.98); backdrop-filter:blur(12px); flex-direction:column; padding:1rem 0 2rem; overflow-y:auto; z-index:299; border-top:1px solid var(--wborder); gap:0; }
+      nav .nav-menu.is-open { display:flex; }
+      nav .nav-menu li { border-bottom:1px solid var(--wborder); width:100%; }
+      nav .nav-menu li a { height:auto; padding:1rem 1.5rem; font-size:0.95rem; width:100%; color:var(--fg); }
+      .nav-btns { display:none; }
+      .hamburger { display:flex; }
+      .nav-logo img { height: 44px !important; }
+      nav { justify-content: space-between; gap: 0; }
+      .hamburger { margin-left: 0; }
+      .nav-btns { display: flex !important; gap: 0.4rem; margin: 0; }
+      .nav-btn-order { height: 28px; padding: 0 0.65rem; font-size: 0.67rem; }
+      .nav-btn-contact { display: none !important; }
+      .nav-social { display: flex !important; gap: 0.65rem; margin: 0; padding: 0; border: none; }
+      .nav-social svg { width: 20px; height: 20px; }
+
+      .nav-social { display:none; }
+      .page-header { padding:7rem 1.5rem 3rem; }
+      .main-wrap { padding:2rem 1.25rem 4rem; }
+      .sim-wrap { padding:1.5rem 1rem 4rem; }
+      .sim-customizer { padding:1.5rem 1rem; }
+      .color-circle-btn { width:58px; height:58px; }
+      .parts-row { gap:0.75rem; }
+      .footer-bottom { flex-direction:column; gap:0.5rem; text-align:center; }
+      footer { padding:3rem 1.5rem 2rem; }
+    }
+
+    /* COMPACT */
+    .page-header { padding:6.5rem 3rem 1.5rem !important; }
+    .sim-wrap { padding-top:1rem !important; }
+    .sim-preview { padding:.9rem 1rem .8rem; margin-bottom:.8rem; }
+    .sim-preview-label { margin-bottom:.4rem; }
+    .sim-customizer { padding:1rem 1.25rem !important; }
+    .customizer-heading { margin-bottom:.8rem; padding-bottom:.6rem; }
+    .customizer-heading h2 { font-size:.9rem; margin-bottom:0; }
+    .parts-row { gap:.9rem; margin-bottom:.8rem; }
+    .part-card { gap:.25rem; }
+    .color-circle-btn { width:52px !important; height:52px !important; border-width:2px; }
+    .swatch-panel { padding:.8rem; margin-bottom:.8rem; }
+    .swatch-panel-header { margin-bottom:.4rem; }
+    .swatch-cat-label { margin:.4rem 0 .3rem; }
+    .swatches-grid { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:.35rem; }
+    .sim-actions { margin-top:.8rem; padding-top:.8rem; }
+    @media (max-width:768px) {
+      .page-header { padding:5.2rem 1.25rem 1rem !important; }
+      .page-header p { display:none; }
+      .sim-wrap { padding:.6rem .6rem 3rem !important; }
+      .customizer-heading { display:none; }
+      .sim-customizer { padding:.7rem .5rem !important; }
+      .parts-row { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; gap:.6rem; padding:0 .3rem 4px; -webkit-overflow-scrolling:touch; }
+      .part-card { flex:0 0 auto; }
+      .part-label { font-size:.55rem; }
+      .color-circle-btn { width:42px !important; height:42px !important; }
+      .color-name-sm { font-size:.52rem; max-width:52px; }
+    }
+
+    /* NO-SCROLL PICKER */
+    .swatch-close-btn { display:none; }
+    .swatch-panel { display:block; background:none; border:0; padding:.2rem 0 0; margin:0; }
+    .swatch-panel-title { text-transform:none; font-size:.75rem; }
+    .swatches-grid { grid-template-columns:repeat(auto-fill,32px); gap:5px; }
+    .swatch-num { display:none; }
+    .swatch-color { border-radius:4px; border:1px solid #ddd; }
+    .swatch-cat-label { margin:.35rem 0 .2rem; letter-spacing:.08em; color:#999; }
+    .swatch-btn:hover .swatch-color { transform:scale(1.15); }
+    .part-card { cursor:pointer; }
+    .swatch-cat-row { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+    .swatch-cat-row .swatch-cat-label { flex:0 0 74px; margin:0; font-size:.55rem; line-height:1.2; }
+    .swatch-cat-row .swatches-grid { flex:1; grid-template-columns:repeat(auto-fill,28px); gap:4px; }
+
+    @media (min-width:1000px) {
+      .sim-wrap { max-width:1400px !important; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr); gap:1rem; align-items:start; }
+      .sim-preview { margin-bottom:0; }
+      .sim-customizer { position:sticky; top:80px; max-height:calc(100vh - 92px); overflow-y:auto; }
+      .sim-wrap > :not(.sim-preview):not(.sim-customizer) { grid-column:1 / -1; }
+      .parts-row { justify-content:flex-start; gap:.6rem; }
+      .color-circle-btn { width:44px !important; height:44px !important; }
+    }
+    #rod-main { touch-action:none; cursor:grab; }
+    #rod-main:active { cursor:grabbing; }
+    .zoom-btns { position:absolute; left:8px; bottom:8px; z-index:7; display:flex; gap:4px; }
+    .zoom-btns button { width:38px; height:38px; box-shadow:0 1px 4px rgba(0,0,0,.15); border-radius:50%; border:1px solid #ccc; background:rgba(255,255,255,.92); font-size:1.25rem; font-weight:700; color:#333; cursor:pointer; line-height:1; padding:0; }
+    .sim-note-wrap { max-width:1100px; margin:1.2rem auto 0; padding:0 1.5rem; }
+    @media (max-width:768px){ .sim-note-wrap { margin-top:.8rem; padding:0 .6rem; } }
+    .sim-note { margin:0 !important; font-size:0.78rem; color:#777; line-height:1.9; background:#fafaf8; border:1px solid var(--wborder); border-radius:10px; padding:.8rem 1rem; margin:1rem 0 0; }
+    .sim-note a { color:#333; font-weight:700; }
+    .sim-note a.sim-note-line { color:#06c755; text-decoration:none; }
+    /* お試し：竿の形の選択 */
+    .trial-badge { display:inline-block; background:#c0282d; color:#fff; font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:3px; margin-left:.6rem; vertical-align:middle; letter-spacing:.05em; }
+    .shape-row { display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin-bottom:.8rem; padding-bottom:.7rem; border-bottom:1px solid #f0f0f0; }
+    .shape-group { display:flex; align-items:center; gap:.45rem; }
+    .shape-label { font-size:.62rem; font-weight:700; color:#666; white-space:nowrap; }
+    .seg { display:inline-flex; border:1px solid #d6d6d6; border-radius:999px; padding:2px; background:#fff; }
+    .seg button { border:0; background:none; padding:5px 11px; border-radius:999px; font-size:.7rem; font-weight:700; color:#666; cursor:pointer; font-family:inherit; white-space:nowrap; }
+    .seg button.on { background:#c0282d; color:#fff; }
+    .shape-3d-note { font-size:.62rem; color:#c0282d; margin:-.4rem 0 .6rem; }
+    @media (max-width:768px) { .seg button { padding:5px 8px; font-size:.66rem; } .shape-row { gap:.4rem .8rem; padding:0 .3rem .6rem; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">
+    <img src="logo.png" alt="IG Rod Planning" style="height:72px;width:auto;" />
+  </a>
+  <ul class="nav-menu">
+    <li class="has-drop"><a href="products">商品一覧</a>
+      <ul class="nav-dropdown">
+        <li class="has-subdrop"><a href="products">オフショア</a>
+          <ul class="nav-subdropdown">
+            <li><a href="strixedge">STRIX EDGE <span class="nav-genre">イカメタル/ティップラン</span></a></li>
+            <li><a href="gtslj">GTSLJ <span class="nav-genre">超万能ライトオフショアロッド</span></a></li>
+            <li><a href="gtlj">GTLJ <span class="nav-genre">万能ライトジギング</span></a></li>
+            <li><a href="gtj">GT J <span class="nav-genre">ジギング</span></a></li>
+            <li><a href="gts">GTS <span class="nav-genre">スロージギング</span></a></li>
+            <li><a href="gtr">GTR <span class="nav-genre">タイラバ</span></a></li>
+          </ul>
+        </li>
+        <li class="has-subdrop"><a href="products">ショア</a>
+          <ul class="nav-subdropdown">
+            <li><a href="gtx">GTX <span class="nav-genre">ロックショア</span></a></li>
+          </ul>
+        </li>
+        <li class="has-subdrop"><a href="products">船竿</a>
+          <ul class="nav-subdropdown">
+            <li><a href="ika">イカ竿</a></li>
+          </ul>
+        </li>
+        <li class="has-subdrop"><a href="products">底物</a>
+          <ul class="nav-subdropdown">
+            <li><a href="ishidai">VS石鯛</a></li>
+            <li><a href="vskue">VS九絵</a></li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+    <li><a href="services">サービス</a></li>
+    <li><a href="gallery">ギャラリー</a></li>
+    <li><a href="company">事業概要</a></li>
+    <li class="has-drop"><a href="order">オーダーについて</a>
+      <ul class="nav-dropdown">
+        <li><a href="order">オーダーシートはこちらから</a></li>
+        <li><a href="custom">カスタム内容</a></li>
+        <li><a href="color">カラーチャート</a></li>
+        <li><a href="#" style="opacity:0.5;pointer-events:none;cursor:default;">カラーシミュレーター<span style="font-size:0.65em;background:#999;color:#fff;border-radius:3px;padding:1px 5px;margin-left:5px;letter-spacing:0.05em;vertical-align:middle;">準備中</span></a></li>
+      </ul>
+    </li>
+  </ul>
+  <div class="nav-btns">
+    <a href="order" class="nav-btn-order">オーダーシート</a>
+    <a href="contact" class="nav-btn-contact">お問い合わせ</a>
+  </div>
+  <div class="nav-social">
+    <a href="https://www.instagram.com/igrod_pl/" target="_blank" rel="noopener" aria-label="Instagram">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><defs><radialGradient id="ig1" cx="30%" cy="107%" r="150%"><stop offset="0%" stop-color="#fdf497"/><stop offset="45%" stop-color="#fd5949"/><stop offset="60%" stop-color="#d6249f"/><stop offset="90%" stop-color="#285AEB"/></radialGradient></defs><path fill="url(#ig1)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+    </a>
+    <a href="https://www.youtube.com/@igrod123" target="_blank" rel="noopener" aria-label="YouTube">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#FF0000"><path d="M23.495 6.205a3.007 3.007 0 00-2.088-2.088c-1.87-.501-9.396-.501-9.396-.501s-7.507-.01-9.396.501A3.007 3.007 0 00.527 6.205a31.247 31.247 0 00-.522 5.805 31.247 31.247 0 00.522 5.783 3.007 3.007 0 002.088 2.088c1.868.502 9.396.502 9.396.502s7.506 0 9.396-.502a3.007 3.007 0 002.088-2.088 31.247 31.247 0 00.5-5.783 31.247 31.247 0 00-.5-5.805zM9.609 15.601V8.408l6.264 3.602z"/></svg>
+    </a>
+  </div>
+  <button class="hamburger" aria-label="メニュー"><span></span><span></span><span></span></button>
+</nav>
+
+<div class="page-header">
+  <div class="page-header-deco"></div>
+  <div class="page-header-content">
+    <div class="eyebrow">Color Simulator</div>
+    <h1 class="page-title">カラーシミュレーター<span class="trial-badge">お試し版</span></h1>
+    <p class="page-sub">パーツを選んでカラーをクリック。あなただけの配色を試してみてください。</p>
+  </div>
+</div>
+
+<div class="sim-note-wrap"><p class="sim-note">※ シミュレーターの色は、色を考える際の参考としてご利用ください。画面の表示と実物の色味は異なる場合があります。<br>
+  こだわった色にしたい場合は、<a href="contact">メール</a>または<a href="https://lin.ee/8eONfci" target="_blank" rel="noopener" class="sim-note-line">公式LINE</a>でご希望の色をお伝えください。</p></div>
+
+<div class="sim-wrap">
+
+  <!-- PREVIEW -->
+  <div class="sim-preview">
+    <div class="sim-preview-label">PREVIEW — ロッドカラープレビュー</div>
+    <div class="mode-toggle" id="mode-toggle">
+      <button class="mode-btn active" data-mode="2d">2D</button>
+      <button class="mode-btn" data-mode="3d">3D</button>
+    </div>
+    <div class="rod-viewer">
+      <div class="rod-frame" id="rod-main">
+        <div id="rod-3d" hidden></div>
+        <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
+        <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転／ピンチ・＋−で拡大／2本指で移動</div>
+    <div id="rod-diagram-container"><svg class="sim-rod" viewBox="0 0 1200 400" role="img" aria-label="ロッドの図"></svg></div>
+      </div>
+      <div class="rod-thumbs" id="rod-thumbs">
+        <button class="rod-thumb active" data-view="all"><span class="rod-thumb-label">全体</span><div class="rod-frame"></div></button>
+        <button class="rod-thumb" data-view="tip"><span class="rod-thumb-label">ティップ</span><div class="rod-frame"></div></button>
+        <button class="rod-thumb" data-view="blank"><span class="rod-thumb-label">ブランク</span><div class="rod-frame"></div></button>
+        <button class="rod-thumb" data-view="handle"><span class="rod-thumb-label">グリップ</span><div class="rod-frame"></div></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZER -->
+  <div class="sim-customizer">
+    <div class="customizer-heading">
+      <h2>カラーカスタマイズ</h2>
+      <p>パーツをクリックして色を選択してください</p>
+    </div>
+
+    <div class="shape-row" id="shape-row">
+      <div class="shape-group"><span class="shape-label">タイプ</span><div class="seg" data-k="type"><button type="button" data-v="bait" class="on">ベイト</button><button type="button" data-v="spin">スピニング</button></div></div>
+      <div class="shape-group"><span class="shape-label">継ぎ</span><div class="seg" data-k="joint"><button type="button" data-v="one">ワンピース</button><button type="button" data-v="center" class="on">センター2ピース</button><button type="button" data-v="butt">バットジョイント</button></div></div>
+    </div>
+    <p class="shape-3d-note" id="shape-3d-note" hidden>※ 3D表示では竿の形は変わりません。形は2Dでご確認ください。</p>
+
+    <!-- Part circles -->
+    <div class="parts-row" id="parts-row">
+      <div class="part-card">
+        <div class="part-label">①ブランクスカラー</div>
+        <button class="color-circle-btn" data-part="blank" id="circle-blank">
+          <span class="circle-inner" id="ci-blank" style="background:#cc0018"></span>
+        </button>
+        <div class="color-name-sm" id="cname-blank">004 レッド</div>
+      </div>
+      <div class="part-card">
+        <div class="part-label">②〜④スレッド</div>
+        <button class="color-circle-btn" data-part="thread" id="circle-thread">
+          <span class="circle-inner" id="ci-thread" style="background:#f1f3f3"></span>
+        </button>
+        <div class="color-name-sm" id="cname-thread">101 ホワイト</div>
+      </div>
+      <div class="part-card">
+        <div class="part-label">▲ティップスレッド</div>
+        <button class="color-circle-btn" data-part="tipthread" id="circle-tipthread">
+          <span class="circle-inner" id="ci-tipthread" style="background:#f1f3f3"></span>
+        </button>
+        <div class="color-name-sm" id="cname-tipthread">101 ホワイト</div>
+      </div>
+      <div class="part-card">
+        <div class="part-label">ティップカラー</div>
+        <button class="color-circle-btn" data-part="tip" id="circle-tip">
+          <span class="circle-inner" id="ci-tip" style="background:#c8d400"></span>
+        </button>
+        <div class="color-name-sm" id="cname-tip">005 イエロー</div>
+      </div>
+      <div class="part-card">
+        <div class="part-label">⑥リールシート</div>
+        <button class="color-circle-btn" data-part="reelseat" id="circle-reelseat">
+          <span class="circle-inner" id="ci-reelseat" style="background:#6a7880"></span>
+        </button>
+        <div class="color-name-sm" id="cname-reelseat">007 シルバー</div>
+      </div>
+      <div class="part-card">
+        <div class="part-label">③グリップ</div>
+        <button class="color-circle-btn" data-part="grip" id="circle-grip">
+          <span class="circle-inner" id="ci-grip" style="background:#2b2b2b"></span>
+        </button>
+        <div class="color-name-sm" id="cname-grip">ブラック</div>
+      </div>
+      <div class="part-card">
+        <div class="part-label">ピンライン</div>
+        <button class="color-circle-btn" data-part="pinline" id="circle-pinline">
+          <span class="circle-inner" id="ci-pinline" style="background:#ffffff"></span>
+        </button>
+        <div class="color-name-sm" id="cname-pinline">なし</div>
+      </div>
+    </div>
+
+    <!-- Swatch panel (shown when a circle is active) -->
+    <div class="swatch-panel" id="swatch-panel">
+      <div class="swatch-panel-header">
+        <div class="swatch-panel-title" id="swatch-panel-title"></div>
+        <button class="swatch-close-btn" id="swatch-close">✕</button>
+      </div>
+      <div id="swatch-panel-content"></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="sim-actions">
+      <a href="order" class="btn-order-main" id="btn-order">この配色でオーダー →</a>
+      <button class="btn-secondary" id="btn-save">画像を保存する</button>
+      <button class="btn-secondary" id="btn-share">配色をコピーする</button>
+      <div class="share-toast" id="share-toast">✓ クリップボードにコピーしました</div>
+    </div>
+  </div>
+
+
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo" style="margin-bottom:1.5rem;display:inline-block;background:#111;padding:4px;border-radius:3px;">
+      <img src="logo.png" alt="IG Rod Planning" style="height:40px;width:auto;" />
+    </div>
+    <ul class="footer-nav-list">
+      <li class="footer-nav-item"><a href="products"><span class="footer-nav-en">PRODUCTS</span><span class="footer-nav-ja">製品一覧</span></a></li>
+      <li class="footer-nav-item"><a href="services"><span class="footer-nav-en">SERVICES</span><span class="footer-nav-ja">サービス</span></a></li>
+      <li class="footer-nav-item"><a href="order"><span class="footer-nav-en">ORDER</span><span class="footer-nav-ja">オーダーシート</span></a></li>
+      <li class="footer-nav-item"><a href="gallery"><span class="footer-nav-en">GALLERY</span><span class="footer-nav-ja">ギャラリー</span></a></li>
+      <li class="footer-nav-item"><a href="company"><span class="footer-nav-en">COMPANY</span><span class="footer-nav-ja">事業概要</span></a></li>
+      <li class="footer-nav-item"><a href="contact"><span class="footer-nav-en">CONTACT</span><span class="footer-nav-ja">お問い合わせ</span></a></li>
+    </ul>
+    <div class="footer-bottom">
+      <span class="footer-copy">&copy; 2026 株式会社IG / IG Rod Planning. All rights reserved.</span>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/igrod_pl/" target="_blank" rel="noopener" aria-label="Instagram">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"><defs><radialGradient id="ig2" cx="30%" cy="107%" r="150%"><stop offset="0%" stop-color="#fdf497"/><stop offset="45%" stop-color="#fd5949"/><stop offset="60%" stop-color="#d6249f"/><stop offset="90%" stop-color="#285AEB"/></radialGradient></defs><path fill="url(#ig2)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+        </a>
+        <a href="https://www.youtube.com/@igrod123" target="_blank" rel="noopener" aria-label="YouTube">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="#FF0000"><path d="M23.495 6.205a3.007 3.007 0 00-2.088-2.088c-1.87-.501-9.396-.501-9.396-.501s-7.507-.01-9.396.501A3.007 3.007 0 00.527 6.205a31.247 31.247 0 00-.522 5.805 31.247 31.247 0 00.522 5.783 3.007 3.007 0 002.088 2.088c1.868.502 9.396.502 9.396.502s7.506 0 9.396-.502a3.007 3.007 0 002.088-2.088 31.247 31.247 0 00.5-5.783 31.247 31.247 0 00-.5-5.805zM9.609 15.601V8.408l6.264 3.602z"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="sim-rod2d.js?v=1"></script>
+<script>
+// ===== COLOR DATA =====
+var BLANK_COLORS = [
+  { id:'c001', name:'001 ホワイト', hex:'#c3cacd', img:'swatches/b001.jpg', cat:'フラット通常色 ¥9,000' },
+  { id:'c002', name:'002 ブラック', hex:'#151517', img:'swatches/b002.jpg', cat:'フラット通常色 ¥9,000' },
+  { id:'c003', name:'003 ブルー', hex:'#216cc8', img:'swatches/b003.jpg', cat:'フラット通常色 ¥9,000' },
+  { id:'c004', name:'004 レッド', hex:'#a90e1b', img:'swatches/b004.jpg', cat:'フラット通常色 ¥9,000' },
+  { id:'c005', name:'005 イエロー', hex:'#d3d524', img:'swatches/b005.jpg', cat:'フラット通常色 ¥9,000' },
+  { id:'c006', name:'006 グリーン', hex:'#0a3126', img:'swatches/b006.jpg', cat:'フラット通常色 ¥9,000' },
+  { id:'c007', name:'007 シルバー', hex:'#7c8285', img:'swatches/b007.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c008', name:'008 ゴールド', hex:'#7f6519', img:'swatches/b008.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c009', name:'009 ブルー', hex:'#0e5087', img:'swatches/b009.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c010', name:'010 レッド', hex:'#731c1d', img:'swatches/b010.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c011', name:'011 グリーン', hex:'#106f49', img:'swatches/b011.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c012', name:'012 オレンジ', hex:'#ab5009', img:'swatches/b012.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  { id:'c013', name:'013 グリーン', hex:'#5ecc33', img:'swatches/b013.jpg', cat:'フラット蛍光色 ¥9,000UP' },
+  { id:'c014', name:'014 イエロー', hex:'#d0e81a', img:'swatches/b014.jpg', cat:'フラット蛍光色 ¥9,000UP' },
+  { id:'c015', name:'015 ピンク', hex:'#ef2a8d', img:'swatches/b015.jpg', cat:'フラット蛍光色 ¥9,000UP' },
+  { id:'c016', name:'016 オレンジ', hex:'#eb5606', img:'swatches/b016.jpg', cat:'フラット蛍光色 ¥9,000UP' },
+  { id:'c017', name:'017 ブルーパープルマジョーラ', hex:'#0a1d4b', img:'swatches/b017.jpg', cat:'マジョーラ色 ¥12,000UP' },
+];
+
+var THREAD_COLORS = [
+  { id:'t101', name:'101 ホワイト', hex:'#f4f5f5', img:'swatches/t101.jpg', cat:'ダルスレッド' },
+  { id:'t102', name:'102 ブラック', hex:'#152137', img:'swatches/t102.jpg', cat:'ダルスレッド' },
+  { id:'t112', name:'112 ダークグレー', hex:'#797b7f', img:'swatches/t112.jpg', cat:'ダルスレッド' },
+  { id:'t118lg', name:'118 ライトグレー', hex:'#d1d5d8', img:'swatches/t118lg.jpg', cat:'ダルスレッド' },
+  { id:'t172', name:'172 ライトグリーン', hex:'#50a85d', img:'swatches/t172.jpg', cat:'ダルスレッド' },
+  { id:'t202g', name:'202 グリーン', hex:'#2f653b', img:'swatches/t202g.jpg', cat:'ダルスレッド' },
+  { id:'t103', name:'103 レッド', hex:'#c03023', img:'swatches/t103.jpg', cat:'ダルスレッド' },
+  { id:'t104', name:'104 オレンジ', hex:'#d96631', img:'swatches/t104.jpg', cat:'ダルスレッド' },
+  { id:'t166', name:'166 パープル', hex:'#813783', img:'swatches/t166.jpg', cat:'ダルスレッド' },
+  { id:'t109', name:'109 ターコイズ', hex:'#68bacb', img:'swatches/t109.jpg', cat:'ダルスレッド' },
+  { id:'t145', name:'145 ライトブルー', hex:'#8ebdde', img:'swatches/t145.jpg', cat:'ダルスレッド' },
+  { id:'t118b', name:'118 ブルー', hex:'#2a63ab', img:'swatches/t118b.jpg', cat:'ダルスレッド' },
+  { id:'t105', name:'105 イエロー', hex:'#ebe766', img:'swatches/t105.jpg', cat:'ダルスレッド' },
+  { id:'t106', name:'106 ネイビー', hex:'#15233a', img:'swatches/t106.jpg', cat:'ダルスレッド' },
+  { id:'t107', name:'107 ピンク', hex:'#d8a7c0', img:'swatches/t107.jpg', cat:'ダルスレッド' },
+  { id:'t201', name:'201 シルバー', hex:'#bfbfb9', img:'swatches/t201.jpg', cat:'メタリックカラー' },
+  { id:'t202go', name:'202 ゴールド', hex:'#bba56e', img:'swatches/t202go.jpg', cat:'メタリックカラー' },
+  { id:'t237', name:'237 ピンク', hex:'#bf92a5', img:'swatches/t237.jpg', cat:'メタリックカラー' },
+  { id:'t203', name:'203 レッド', hex:'#c03d32', img:'swatches/t203.jpg', cat:'メタリックカラー' },
+  { id:'t206', name:'206 Dピンク', hex:'#a8254d', img:'swatches/t206.jpg', cat:'メタリックカラー' },
+  { id:'t207', name:'207 パープル', hex:'#592262', img:'swatches/t207.jpg', cat:'メタリックカラー' },
+  { id:'t208', name:'208 ブルー', hex:'#234e92', img:'swatches/t208.jpg', cat:'メタリックカラー' },
+  { id:'t209', name:'209 ライトブルー', hex:'#529ebe', img:'swatches/t209.jpg', cat:'メタリックカラー' },
+  { id:'t210', name:'210 グリーン', hex:'#346f47', img:'swatches/t210.jpg', cat:'メタリックカラー' },
+  { id:'t211', name:'211 カッパー', hex:'#b5643b', img:'swatches/t211.jpg', cat:'メタリックカラー' },
+  { id:'t212', name:'212 ブラウン', hex:'#4d302b', img:'swatches/t212.jpg', cat:'メタリックカラー' },
+  { id:'t213', name:'213 ブロンズ', hex:'#443835', img:'swatches/t213.jpg', cat:'メタリックカラー' },
+  { id:'t301', name:'301 イエロー', hex:'#ebe766', img:'swatches/t105.jpg', cat:'蛍光色' },
+  { id:'t302', name:'302 オレンジ', hex:'#de7b2f', img:'swatches/t302.jpg', cat:'蛍光色' },
+  { id:'t303', name:'303 グリーン', hex:'#89c089', img:'swatches/t303.jpg', cat:'蛍光色' },
+  { id:'t304', name:'304 レッド', hex:'#ce3c27', img:'swatches/t304.jpg', cat:'蛍光色' },
+  { id:'t305', name:'305 ピンク', hex:'#d65171', img:'swatches/t305.jpg', cat:'蛍光色' },
+];
+
+var PINLINE_COLORS = [{ id:'none', name:'なし', hex:'#ffffff', cat:'なし' }].concat(THREAD_COLORS);
+
+var GRIP_COLORS = [
+  { id:'g-black', name:'ブラック', hex:'#2b2b2b', cat:'グリップ' },
+  { id:'g-cork',  name:'コルク',   hex:'#c8a274', cat:'グリップ' },
+];
+
+var SOLID_BLANK_COLORS = BLANK_COLORS.filter(function(c){ return !c.tex; });   // patterns are for the blank only
+var REELSEAT_COLORS = SOLID_BLANK_COLORS;
+
+// ===== STATE =====
+var activePart = 'blank';
+var state = {
+  blank: { id:'c004', name:'004 レッド', hex:'#a90e1b', img:'swatches/b004.jpg', cat:'フラット通常色 ¥9,000' },
+  thread:    { id:'t101', name:'101 ホワイト', hex:'#f4f5f5', img:'swatches/t101.jpg', cat:'ダルスレッド' },
+  tipthread: { id:'t101', name:'101 ホワイト', hex:'#f4f5f5', img:'swatches/t101.jpg', cat:'ダルスレッド' },
+  tip: { id:'c005', name:'005 イエロー', hex:'#d3d524', img:'swatches/b005.jpg', cat:'フラット通常色 ¥9,000' },
+  reelseat: { id:'c007', name:'007 シルバー', hex:'#7c8285', img:'swatches/b007.jpg', cat:'フラットメタリック色 ¥9,500UP' },
+  pinline:   PINLINE_COLORS[0],
+  grip:      { id:'g-black', name:'ブラック', hex:'#2b2b2b', cat:'グリップ' },
+};
+
+function getColors(part) {
+  if (part === 'blank') return { type:'cat', colors: BLANK_COLORS };
+  if (part === 'tip') return { type:'cat', colors: SOLID_BLANK_COLORS };
+  if (part === 'thread' || part === 'tipthread') return { type:'cat', colors: THREAD_COLORS };
+  if (part === 'reelseat') return { type:'cat', colors: REELSEAT_COLORS };
+  if (part === 'pinline') return { type:'cat', colors: PINLINE_COLORS };
+  if (part === 'grip') return { type:'cat', colors: GRIP_COLORS };
+  return { type:'flat', colors: [] };
+}
+
+function partLabel(part) {
+  var map = { blank:'ブランクスカラーを選択', thread:'スレッドカラーを選択', tipthread:'ティップスレッドカラーを選択', tip:'ティップカラーを選択', reelseat:'リールシートカラーを選択', grip:'グリップカラーを選択', pinline:'ピンラインカラーを選択' };
+  return map[part] || '';
+}
+
+var PARTS = ['blank','thread','tipthread','tip','reelseat','grip','pinline'];
+var panelOpen = false;
+
+// ===== 2D：竿の図をその場で描く =====
+var shape = { type:'bait', joint:'center' };
+var SHAPE_NAME = { bait:'ベイト', spin:'スピニング', one:'ワンピース', center:'センターツーピース', butt:'バットジョイント' };
+var curView = 'all';
+var VIEWS = { all:[0,0,1200,400], tip:[0,70,380,127], blank:[200,20,660,220], handle:[500,200,560,187] };
+function renderSVG() {
+  var v = SimRod.render(document.querySelector('#rod-diagram-container .sim-rod'), state, { type:shape.type, joint:shape.joint, active: panelOpen ? activePart : null, uid:'m' });
+  VIEWS = v;
+  document.querySelectorAll('.rod-thumb').forEach(function(t, i) {
+    var s = t.querySelector('.sim-rod'); if (!s) return;
+    SimRod.render(s, state, { type:shape.type, joint:shape.joint, uid:'t' + i });
+    applyView(t.querySelector('.rod-clone'), t.dataset.view);
+  });
+  if (window.rod3d) window.rod3d.update(state);
+}
+
+// ===== CIRCLE + SWATCH PANEL UI =====
+
+function swatchHTML(c, isSelected) {
+  return '<button class="swatch-btn' + (isSelected ? ' selected' : '') + '" onclick="selectColor(\'' + c.id + '\')" title="' + c.name + '">' +
+    '<div class="swatch-color" style="background:' + c.hex + (c.img ? ' url(' + c.img + ') center/cover' : '') + ';"></div>' +
+    '<span class="swatch-num">' + c.name + '</span>' +
+    '</button>';
+}
+
+function renderCircles() {
+  PARTS.forEach(function(p) {
+    var ci = document.getElementById('ci-' + p);
+    var cname = document.getElementById('cname-' + p);
+    if (ci) ci.style.background = state[p].hex + (state[p].img ? ' url(' + state[p].img + ') center/cover' : '');
+    if (cname) cname.textContent = state[p].name;
+  });
+}
+
+function openPanel(part) {
+  activePart = part;
+  panelOpen = true;
+  renderSVG();
+  setView(PART_VIEW[part]);
+  PARTS.forEach(function(p) {
+    var btn = document.getElementById('circle-' + p);
+    if (btn) btn.classList.toggle('active', p === part);
+  });
+  document.getElementById('swatch-panel-title').textContent = partLabel(part);
+  var info = getColors(part);
+  var selected = state[part];
+  var html = '';
+  if (info.type === 'cat') {
+    var cats = {};
+    info.colors.forEach(function(c) { if (!cats[c.cat]) cats[c.cat]=[]; cats[c.cat].push(c); });
+    Object.keys(cats).forEach(function(cat) {
+      html += '<div class="swatch-cat-row"><div class="swatch-cat-label">' + cat.replace(/\s*([¥￥].*)$/,'<br><span style="color:#c0282d">$1</span>') + '</div><div class="swatches-grid">';
+      cats[cat].forEach(function(c) { html += swatchHTML(c, selected.id === c.id); });
+      html += '</div></div>';
+    });
+  } else {
+    html += '<div class="swatches-grid">';
+    info.colors.forEach(function(c) { html += swatchHTML(c, selected.id === c.id); });
+    html += '</div>';
+  }
+  document.getElementById('swatch-panel-content').innerHTML = html;
+  var panel = document.getElementById('swatch-panel');
+  panel.classList.add('is-open');
+  document.getElementById('swatch-panel-title').textContent = partLabel(part) + '：' + selected.name;
+}
+
+function closePanel() {
+  panelOpen = false;
+  renderSVG();
+  document.getElementById('swatch-panel').classList.remove('is-open');
+  PARTS.forEach(function(p) {
+    var btn = document.getElementById('circle-' + p);
+    if (btn) btn.classList.remove('active');
+  });
+}
+
+// ===== ZOOM VIEWS（1200×400 の図の座標、縦横比 3:1）=====
+var PART_VIEW = { pinline:'blank', tip:'tip', tipthread:'tip', blank:'all', thread:'all', reelseat:'handle', grip:'handle' };
+
+function applyView(el, name) {
+  var v = Array.isArray(name) ? name : VIEWS[name];
+  el.style.width = (1200 / v[2] * 100) + '%';
+  el.style.left  = (-v[0] / v[2] * 100) + '%';
+  el.style.top   = (-v[1] / v[3] * 100) + '%';
+}
+
+// ===== FREE ZOOM / PAN (2D) =====
+var curRect = VIEWS.all.slice();
+function setRect(r, animate) {
+  var w = Math.max(80, Math.min(1200, r[2])), h = w * 400 / 1200;
+  var A = VIEWS.all, x = Math.max(A[0], Math.min(A[0] + A[2] - w, r[0])), y = Math.max(A[1], Math.min(A[1] + A[3] - h, r[1]));
+  curRect = [x, y, w, h];
+  var el = document.getElementById('rod-diagram-container');
+  el.style.transition = animate ? '' : 'none';
+  applyView(el, curRect);
+}
+function zoomAt(fx, fy, k) {
+  var r = curRect, px = r[0] + fx * r[2], py = r[1] + fy * r[3], w = r[2] / k, h = w * 400 / 1200;
+  setRect([px - fx * w, py - fy * h, w], false);
+}
+(function initZoom() {
+  var f = document.getElementById('rod-main');
+  var rel = function(e){ var b = f.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+  f.addEventListener('wheel', function(e) {
+    if (document.querySelector('.sim-3d')) return;
+    e.preventDefault();
+    var mouseWheel = e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    if (!e.ctrlKey && !mouseWheel) { var b = f.getBoundingClientRect(); setRect([curRect[0] + e.deltaX / b.width * curRect[2], curRect[1] + e.deltaY / b.height * curRect[3], curRect[2]], false); return; }
+    var p = rel(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025)));
+  }, { passive:false });
+  f.addEventListener('dblclick', function(e) { if (document.querySelector('.sim-3d')) return; var p = rel(e); zoomAt(p[0], p[1], 2); });
+  var pts = {}, last = null;
+  f.addEventListener('pointerdown', function(e) { if (document.querySelector('.sim-3d') || e.target.closest('button')) return; pts[e.pointerId] = [e.clientX, e.clientY]; f.setPointerCapture(e.pointerId); last = null; });
+  f.addEventListener('pointermove', function(e) {
+    if (!pts[e.pointerId]) return;
+    var b = f.getBoundingClientRect(), ids = Object.keys(pts);
+    if (ids.length === 1) {
+      var o = pts[e.pointerId];
+      setRect([curRect[0] - (e.clientX - o[0]) / b.width * curRect[2], curRect[1] - (e.clientY - o[1]) / b.height * curRect[3], curRect[2]], false);
+    } else if (ids.length === 2) {
+      pts[e.pointerId] = [e.clientX, e.clientY];
+      var a = pts[ids[0]], c = pts[ids[1]], d = Math.hypot(a[0] - c[0], a[1] - c[1]);
+      if (last) zoomAt(((a[0] + c[0]) / 2 - b.left) / b.width, ((a[1] + c[1]) / 2 - b.top) / b.height, d / last);
+      last = d; return;
+    }
+    pts[e.pointerId] = [e.clientX, e.clientY];
+  });
+  var up = function(e) { delete pts[e.pointerId]; last = null; };
+  f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
+  var is3d = function(){ return document.querySelector('.sim-3d') && window.rod3d; };
+  document.getElementById('zoom-in').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1.8); else zoomAt(.5, .5, 1.6); });
+  document.getElementById('zoom-out').addEventListener('click', function(){ if (is3d()) rod3d.zoom(1 / 1.8); else zoomAt(.5, .5, 1 / 1.6); });
+})();
+
+function setView(name) {
+  curView = name;
+  setRect(VIEWS[name].slice(), true);
+  if (window.rod3d) window.rod3d.focus(name);
+  document.querySelectorAll('.rod-thumb').forEach(function(t) {
+    t.classList.toggle('active', t.dataset.view === name);
+  });
+}
+
+(function initThumbs() {
+  var src = document.getElementById('rod-diagram-container');
+  document.querySelectorAll('.rod-thumb').forEach(function(t) {
+    var c = src.cloneNode(true);
+    c.removeAttribute('id');
+    c.className = 'rod-clone';
+    c.querySelectorAll('[id]').forEach(function(n){ n.removeAttribute('id'); });
+    c.querySelector('.sim-rod').innerHTML = '';
+    t.querySelector('.rod-frame').appendChild(c);
+    applyView(c, t.dataset.view);
+  });
+  document.getElementById('rod-thumbs').addEventListener('click', function(e) {
+    var t = e.target.closest('.rod-thumb');
+    if (t) setView(t.dataset.view);
+  });
+  renderSVG(); setView('all');
+})();
+
+function selectColor(colorId) {
+  var info = getColors(activePart);
+  var color = info.colors.find(function(c){ return c.id === colorId; });
+  if (!color) return;
+  state[activePart] = color;
+  renderSVG();
+  document.getElementById('swatch-panel-title').textContent = partLabel(activePart) + '：' + color.name;
+  renderCircles();
+  document.querySelectorAll('#swatch-panel-content .swatch-btn').forEach(function(btn) {
+    btn.classList.toggle('selected', btn.getAttribute('onclick').indexOf(colorId) >= 0);
+    var sc = btn.querySelector('.swatch-color');
+    if (sc) sc.style.boxShadow = btn.classList.contains('selected') ? '0 0 0 2px var(--red)' : '';
+    if (sc) sc.style.borderColor = btn.classList.contains('selected') ? '#111' : 'transparent';
+  });
+}
+
+document.getElementById('parts-row').addEventListener('click', function(e) {
+  var card = e.target.closest('.part-card'); if (!card) return;
+  var btn = card.querySelector('.color-circle-btn'); if (!btn) return;
+  openPanel(btn.dataset.part);
+});
+openPanel('blank'); setView('all');
+
+document.getElementById('swatch-close').addEventListener('click', closePanel);
+
+// 竿の形（タイプ・継ぎ）の切り替え
+document.getElementById('shape-row').addEventListener('click', function(e) {
+  var b = e.target.closest('.seg button'); if (!b) return;
+  var seg = b.parentNode;
+  seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+  shape[seg.dataset.k] = b.dataset.v;
+  renderSVG(); setView(curView);
+});
+
+document.getElementById('btn-share').addEventListener('click', function() {
+  var text = '【IG Rod Planning カラー配色】\n' +
+    '竿の形: ' + SHAPE_NAME[shape.type] + '／' + SHAPE_NAME[shape.joint] + '\n' +
+    '①ブランクス: ' + state.blank.name + '\n' +
+    '②〜④スレッド: ' + state.thread.name + '\n' +
+    '▲ティップスレッド: ' + state.tipthread.name + '\n' +
+    'ティップカラー: ' + state.tip.name + '\n' +
+    '⑥リールシート: ' + state.reelseat.name + '\n' +
+    '③グリップ: ' + state.grip.name + '\n' +
+    'ピンライン: ' + state.pinline.name;
+  navigator.clipboard.writeText(text).then(function() {
+    var toast = document.getElementById('share-toast');
+    toast.classList.add('show');
+    setTimeout(function(){ toast.classList.remove('show'); }, 2000);
+  });
+});
+
+document.getElementById('btn-save').addEventListener('click', function() {
+  var W = 2400, DH = 800, TH = 390, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  SimRod.render(svg, state, { type:shape.type, joint:shape.joint, uid:'s' });
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', DH);
+  var img = new Image();
+  img.onload = function() {
+    var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = DH + TH;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, DH + TH);
+    ctx.drawImage(img, 0, 0, W, DH);
+    var font = '"Noto Sans JP","Hiragino Sans",sans-serif';
+    ctx.fillStyle = '#111'; ctx.font = '700 44px ' + font; ctx.fillText('IG Rod Planning　' + SHAPE_NAME[shape.type] + '／' + SHAPE_NAME[shape.joint], 70, DH + 70);
+    var rows = [['①ブランクス', state.blank], ['②〜④スレッド', state.thread], ['▲ティップスレッド', state.tipthread], ['ティップカラー', state.tip], ['⑥リールシート', state.reelseat], ['③グリップ', state.grip], ['ピンライン', state.pinline]];
+    ctx.font = '400 31px ' + font;
+    rows.forEach(function(r, i) {
+      var x = 70 + (i % 3) * 770, y = DH + 150 + Math.floor(i / 3) * 80;
+      ctx.fillStyle = r[1].id === 'none' ? '#fff' : r[1].hex; ctx.fillRect(x, y - 34, 40, 40); ctx.strokeStyle = '#ccc'; ctx.lineWidth = 2; ctx.strokeRect(x, y - 34, 40, 40);
+      ctx.fillStyle = '#333'; ctx.fillText(r[0] + '：' + r[1].name, x + 56, y);
+    });
+    var link = document.createElement('a');
+    link.download = 'IG_rod_color.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+});
+
+document.getElementById('btn-order').addEventListener('click', function(e) {
+  e.preventDefault();
+  var params = new URLSearchParams({
+    blank: state.blank.name,
+    thread: state.thread.name,
+    tip: state.tip.name,
+    reelseat: state.reelseat.name,
+    grip: state.grip.name,
+    pinline: state.pinline.name,
+    type: SHAPE_NAME[shape.type],
+    joint: SHAPE_NAME[shape.joint],
+  });
+  window.location.href = 'order.html?' + params.toString();
+});
+
+var ham = document.querySelector('.hamburger');
+var navMenu = document.querySelector('.nav-menu');
+if (ham && navMenu) {
+  ham.addEventListener('click', function() {
+    ham.classList.toggle('is-active');
+    navMenu.classList.toggle('is-open');
+  });
+  navMenu.querySelectorAll('a').forEach(function(a) {
+    a.addEventListener('click', function() {
+      ham.classList.remove('is-active');
+      navMenu.classList.remove('is-open');
+    });
+  });
+}
+
+renderCircles();
+renderSVG();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="rod3d.js?v=37"></script>
+<script>
+(function() {
+  var three = false;
+  function setMode(mode) {
+    var is3d = mode === '3d';
+    document.querySelectorAll('.mode-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === mode); });
+    document.getElementById('rod-3d').hidden = !is3d;
+    document.getElementById('rod-3d-hint').hidden = !is3d;
+    document.querySelector('.sim-preview').classList.toggle('sim-3d', is3d);
+    document.getElementById('shape-3d-note').hidden = !is3d;
+    if (!window.rod3d) return;
+    if (is3d) {
+      if (!window.rod3d.ready) window.rod3d.init(document.getElementById('rod-3d'));
+      window.rod3d.update(state);
+      window.rod3d.start();
+    } else {
+      window.rod3d.stop();
+    }
+  }
+  document.getElementById('mode-toggle').addEventListener('click', function(e) {
+    var b = e.target.closest('.mode-btn'); if (!b) return;
+    three = b.dataset.mode === '3d';
+    setMode(b.dataset.mode);
+  });
+  window.addEventListener('rod3d-ready', function(){ if (three) setMode('3d'); });
+  setMode('2d');
+})();
+</script>
+</body>
+</html>
