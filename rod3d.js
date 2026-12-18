@@ -7,8 +7,13 @@ const ROD_LEN = 190;
 const GRIP_FRONT_END = 38.4; // blank leaves the carbon front grip here (grip ≈4.6cm)
 const TIP_START = 150;       // tip color from here to the tip
 const BLANK_R0 = 0.55, BLANK_R1 = 0.1;
-const GUIDES = [58, 77, 94, 109, 123, 136, 148, 159, 169, 178, 185];
-const GUIDE_SIZES = [16, 12, 10, 8, 7, 6, 5.5, 5.5, 5.5, 5.5, 5.5];
+const GUIDE_SETS = {
+  bait: { pos: [58, 77, 94, 109, 123, 136, 148, 159, 169, 178, 185], size: [16, 12, 10, 8, 7, 6, 5.5, 5.5, 5.5, 5.5, 5.5] },
+  spin: { pos: [70, 96, 116, 132, 146, 158, 168, 177, 185], size: [25, 16, 12, 10, 8, 7, 6, 5.5, 5.5] },
+};
+// joint position along the rod (cm) per joint style
+const JOINT_X = { one: null, center: 96, butt: GRIP_FRONT_END + 2.2 };
+let SHAPE = { type: 'bait', joint: 'center' };
 // Fuji KWSG: size -> [H, L1, L2, L] in mm (official table)
 const KWSG = {
   5.5: [7.6, 5.1, 4.7, 17.7], 6: [8.7, 5.3, 4.8, 20.0], 7: [10.3, 5.6, 5.0, 20.9], 8: [12.3, 6.0, 5.9, 25.2],
@@ -18,7 +23,7 @@ const KWSG = {
 
 const blankR = x => BLANK_R0 + (BLANK_R1 - BLANK_R0) * Math.max(0, x - GRIP_FRONT_END) / (ROD_LEN - GRIP_FRONT_END);
 
-let renderer, scene, camera, controls, host, raf = 0, animFrom = null;
+let renderer, scene, camera, controls, host, raf = 0, animFrom = null, rodGroup = null, lastState = null;
 const mats = {};
 const pinMeshes = [];
 
@@ -80,12 +85,19 @@ function carbonTexture() {
 }
 
 function makeMat(name, opts) {
+  if (mats[name]) return mats[name];
   mats[name] = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff }, opts));
   return mats[name];
 }
 
 function build() {
   const rod = new THREE.Group();
+  pinMeshes.length = 0;
+  const spin = SHAPE.type === 'spin';
+  const GUIDES = GUIDE_SETS[SHAPE.type].pos, GUIDE_SIZES = GUIDE_SETS[SHAPE.type].size;
+  // everything that faces the reel/guides side goes in 'up': flipped under the rod for spinning
+  const up = new THREE.Group(); if (spin) up.rotation.x = Math.PI; rod.add(up);
+  const addUp = (geo, mat) => { const m = new THREE.Mesh(geo, mat); up.add(m); return m; };
 
   makeMat('blank', { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
   makeMat('tip', { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
@@ -126,7 +138,7 @@ function build() {
   chan.moveTo(S0 + 0.6, 0); chan.lineTo(S0 + 0.9, 0.38); chan.lineTo(S0 + 7.6, 0.3); chan.lineTo(S0 + 8.3, 0); chan.lineTo(S0 + 0.6, 0);
   const cg = new THREE.ExtrudeGeometry(chan, { depth: 1.3, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2 });
   cg.translate(0, 0.86, -0.65);
-  add(cg, mats.reelseat);
+  addUp(cg, mats.reelseat);
   // Trigger: 16.8mm below the body, finger hole, leaning toward the tip
   const tr = new THREE.Shape();
   tr.moveTo(S0 + 0.45, 0); tr.lineTo(S0 + 2.9, 0);
@@ -139,7 +151,7 @@ function build() {
   tr.holes.push(hole);
   const tg = new THREE.ExtrudeGeometry(tr, { depth: 0.6, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.16, bevelSegments: 4 });
   tg.translate(0, -0.95, -0.3);
-  add(tg, mats.reelseat);
+  if (!spin) add(tg, mats.reelseat);
   // Chrome ring + knurled nut over the threads
   const NUT0 = S0 + 8.5;
   add(lathe([[NUT0, 0.92], [NUT0, 1.22], [NUT0 + 1.4, 1.24], [NUT0 + 1.4, 1.1]], 64), chrome);
@@ -174,7 +186,7 @@ function build() {
   // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
   const strut = (a, b, rad) => {
     const d = new THREE.Vector3().subVectors(b, a), len = d.length();
-    const m = add(new THREE.CylinderGeometry(rad, rad, len, 10), metal);
+    const m = addUp(new THREE.CylinderGeometry(rad, rad, len, 10), metal);
     m.position.copy(a).addScaledVector(d, 0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return m;
@@ -192,14 +204,14 @@ function build() {
     const wire = 0.03 + D * 0.025;
     // feet
     for (const [a, b] of [[xRear, xRear + L1], [xFront - L2, xFront]]) {
-      const ft = add(new THREE.BoxGeometry(b - a, 0.035, Math.min(wire * 3, r * 0.6)), metal);
+      const ft = addUp(new THREE.BoxGeometry(b - a, 0.035, Math.min(wire * 3, r * 0.6)), metal);
       ft.position.set((a + b) / 2, r + 0.015, 0);
     }
     // ring sits over the tip-side foot, leaning toward the tip
     const tilt = -0.28;
     const hc = r + H - ringR * Math.cos(tilt);
     const cx = xFront - L2 - ringR * 0.25;
-    const ringGrp = new THREE.Group(); ringGrp.position.set(cx, hc, 0); ringGrp.rotation.z = tilt; rod.add(ringGrp);
+    const ringGrp = new THREE.Group(); ringGrp.position.set(cx, hc, 0); ringGrp.rotation.z = tilt; up.add(ringGrp);
     const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal);
     holder.rotation.y = Math.PI / 2; ringGrp.add(holder);
     const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.6, wire * 1.5, 12, 48), ringInsert);
@@ -214,15 +226,23 @@ function build() {
       strut(braceFoot, low, wire * 0.9);      // short brace from the tip-side foot
     }
   });
+  // Joint: slightly thicker female end with a thread wrap, so the joint reads at a glance
+  const jx = JOINT_X[SHAPE.joint];
+  if (jx) {
+    const jr = blankR(jx);
+    add(tube(jx - 3.2, jx, jr + 0.05, jr + 0.045, 48), mats.blank);
+    wrap(jx - 0.5, 0.9, 'thread', 1);
+    add(tube(jx, jx + 0.06, jr + 0.012, jr + 0.012, 48), new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.6 }));
+  }
   // Tip top
   const tt = add(new THREE.TorusGeometry(0.28, 0.07, 10, 32), metal);
-  tt.position.set(ROD_LEN + 0.3, 0.32, 0); tt.rotation.y = Math.PI / 2;
+  tt.position.set(ROD_LEN + 0.3, spin ? -0.32 : 0.32, 0); tt.rotation.y = Math.PI / 2;
   add(tube(ROD_LEN - 0.6, ROD_LEN + 0.05, 0.14, 0.14, 16), metal);
 
   // Blank meshes get UVs from position: u along the rod (one tile = PATTERN_TILE cm), v around it,
   // so a pattern texture wraps the blank evenly whatever the mesh's point spacing
-  rod.children.forEach((mesh) => {
-    if (mesh.material !== mats.blank) return;
+  rod.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material !== mats.blank) return;
     const pos = mesh.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) {
       uv[i * 2] = pos.getX(i) / PATTERN_TILE;
@@ -286,7 +306,7 @@ window.rod3d = {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(40, 120, 80); scene.add(key);
-    const rodGroup = build(); scene.add(rodGroup);
+    rodGroup = build(); scene.add(rodGroup);
     camera = new THREE.PerspectiveCamera(30, 3, 0.01, 2000);
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.minDistance = 0.12; controls.zoomSpeed = 1.4; controls.maxDistance = 320;
@@ -349,7 +369,16 @@ window.rod3d = {
   },
   start() { if (!raf) raf = requestAnimationFrame(loop); resize(); },
   stop() { cancelAnimationFrame(raf); raf = 0; },
+  setShape(type, joint) {
+    SHAPE = { type, joint };
+    if (!scene || !rodGroup) return;
+    scene.remove(rodGroup);
+    rodGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    rodGroup = build(); scene.add(rodGroup);
+    if (lastState) this.update(lastState);
+  },
   update(state) {
+    lastState = state;
     if (!this.ready) return;
     for (const p of ['blank', 'tip', 'thread', 'tipthread', 'reelseat', 'pinline']) {
       const c = state[p]; if (!c) continue;

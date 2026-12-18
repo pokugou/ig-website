@@ -418,6 +418,9 @@
     document.getElementById('f-addr').value = v.addr;
     document.getElementById('f-company').value = v.company;
     document.getElementById('f-tel').value = v.tel;
+    // 作成者も差出人に合わせる（tamesada → 為貞、株式会社IG → 石谷）
+    var AUTHORS = { ig: '石谷 豪', tamesada: '為貞' };
+    if (AUTHORS[this.value]) document.getElementById('f-author').value = AUTHORS[this.value];
     document.body.classList.toggle('no-logo', this.value !== 'ig');
     fitAddr();
     fitAll();
