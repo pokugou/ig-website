@@ -1600,6 +1600,33 @@ cmFields.forEach(function(field) {
   }
 })();
 
+// シミュレーターからの配色を自動入力（?sim=1&blank=...）
+window.addEventListener('load', function fromSimulator(){
+  var q = new URLSearchParams(location.search);
+  if (!q.get('sim')) return;
+  function pick(field, val) {
+    if (!val || val === 'なし') return;
+    var ov = document.getElementById('cm-overlay-' + field); if (!ov) return;
+    var b = Array.prototype.find.call(ov.querySelectorAll('.cm-color-btn, .cm-thread-btn'), function(x){ return x.dataset.val === val; });
+    if (b) { b.click(); }
+    ov.classList.remove('open'); document.body.style.overflow = '';
+  }
+  if (q.get('grip') === 'コルク') { var g = document.getElementById('sel-grip'); if (g) { g.value = 'cork'; g.dispatchEvent(new Event('change')); } }
+  pick('blank-color', q.get('blank'));
+  pick('tip-color', q.get('tip'));
+  pick('thread-main', q.get('thread'));
+  pick('thread-tip', q.get('tipthread'));
+  pick('thread-pin', q.get('pinline'));
+  var note = document.querySelector('textarea[name="note"]');
+  if (note && !note.value) {
+    note.value = '【カラーシミュレーターの配色】\n'
+      + (q.get('type') ? 'タイプ：' + q.get('type') + (q.get('joint') ? '／' + q.get('joint') : '') + '\n' : '')
+      + 'ブランクス：' + (q.get('blank')||'') + '\nティップ：' + (q.get('tip')||'') + '\nスレッド：' + (q.get('thread')||'')
+      + '\nティップスレッド：' + (q.get('tipthread')||'') + '\nピンライン：' + (q.get('pinline')||'')
+      + '\nリールシート：' + (q.get('reelseat')||'') + '\nグリップ：' + (q.get('grip')||'');
+  }
+});
+
 // Escキーでモーダルを閉じる
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {

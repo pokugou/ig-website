@@ -276,7 +276,7 @@ window.rod3d = {
   ready: false,
   init(el) {
     host = el;
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     // no filmic curve: keeps chosen colours as saturated as the swatch photos
     renderer.toneMapping = THREE.NoToneMapping;

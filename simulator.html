@@ -6,6 +6,12 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>カラーシミュレーター | IG Rod Planning</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="IG Rod Planning" />
+  <meta property="og:title" content="カラーシミュレーター | IG Rod Planning" />
+  <meta property="og:description" content="ブランク・スレッド・グリップの色を選んで、3Dで仕上がりを確認。あなただけの一本の配色を試せます。" />
+  <meta property="og:image" content="https://pokugou.github.io/ig-website/og-simulator.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="IG Rod Planningのカラーシミュレーター。パーツを選んでカラーをクリック。あなただけの配色を試してみてください。" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -790,6 +796,16 @@ document.getElementById('btn-share').addEventListener('click', function() {
 });
 
 document.getElementById('btn-save').addEventListener('click', function() {
+  if (document.querySelector('.sim-3d') && window.rod3d && rod3d._t) {
+    var t = rod3d._t, src = t.renderer.domElement;
+    t.renderer.render(t.scene, t.camera);
+    var c3 = document.createElement('canvas'); c3.width = src.width; c3.height = src.height;
+    var x3 = c3.getContext('2d'), g = x3.createRadialGradient(c3.width/2, c3.height*0.4, 0, c3.width/2, c3.height*0.4, c3.width*0.6);
+    g.addColorStop(0, '#dcdde0'); g.addColorStop(1, '#c3c5c8'); x3.fillStyle = g; x3.fillRect(0, 0, c3.width, c3.height);
+    x3.drawImage(src, 0, 0);
+    var l3 = document.createElement('a'); l3.download = 'IG_rod_color_3D.png'; l3.href = c3.toDataURL('image/png'); l3.click();
+    return;
+  }
   var W = 1684, H = 1190, parts = ['blank','tip','thread','tipthread','reelseat','grip','pinline'];
   var canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -837,7 +853,10 @@ document.getElementById('btn-order').addEventListener('click', function(e) {
     reelseat: state.reelseat.name,
     grip: state.grip.name,
     pinline: state.pinline.name,
+    tipthread: state.tipthread.name,
+    sim: '1',
   });
+  if (window.simShape) { params.set('type', window.simShape.typeName()); params.set('joint', window.simShape.jointName()); }
   window.location.href = 'order.html?' + params.toString();
 });
 
@@ -865,7 +884,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="rod3d.js?v=37"></script>
+<script type="module" src="rod3d.js?v=38"></script>
 <script>
 (function() {
   var three = true;
