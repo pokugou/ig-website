@@ -277,6 +277,8 @@
     .seg button.on { background:#c0282d; color:#fff; }
     .shape-2d-note { font-size:.62rem; color:#c0282d; margin:-.4rem 0 .6rem; }
     @media (max-width:768px) { .seg button { padding:5px 8px; font-size:.66rem; } .shape-row { gap:.4rem .8rem; padding:0 .3rem .6rem; } }
+    .rod-alt { position:absolute; inset:0; z-index:4; background:#fff; }
+    .rod-alt svg { width:100%; height:100%; display:block; }
   </style>
 </head>
 <body>
@@ -744,6 +746,7 @@ function zoomAt(fx, fy, k) {
 })();
 
 function setView(name) {
+  if (window.altView) window.altView(name);
   setRect(VIEWS[name].slice(), true);
   if (window.rod3d) window.rod3d.focus(name);
   document.querySelectorAll('.rod-thumb').forEach(function(t) {
@@ -898,6 +901,7 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script src="sim-rod2d.js?v=1"></script>
 <script type="module" src="rod3d.js?v=39"></script>
 <script>
 (function() {
@@ -927,13 +931,35 @@ renderSVG();
   var shape = { type:'bait', joint:'center' };
   var NAMES = { bait:'ベイト', spin:'スピニング', one:'ワンピース', center:'センター2ピース', butt:'バットジョイント' };
   window.simShape = { typeName:function(){ return NAMES[shape.type]; }, jointName:function(){ return NAMES[shape.joint]; } };
-  function shapeNote() { document.getElementById('shape-2d-note').hidden = three || (shape.type === 'bait' && shape.joint === 'center'); }
+  // 2D：ベイト・センター2ピース以外は、その形の竿をその場で描く（サムネイルも同じ）
+  var ALT_VIEWS = null, altName = 'all';
+  function altFrames() { return [document.getElementById('rod-main')].concat([].slice.call(document.querySelectorAll('.rod-thumb .rod-frame'))); }
+  altFrames().forEach(function(fr, i) {
+    var d = document.createElement('div'); d.className = 'rod-alt'; d.hidden = true;
+    d.innerHTML = '<svg class="sim-rod" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet"></svg>';
+    fr.insertBefore(d, fr.firstChild.nextSibling);
+  });
+  function isAlt() { return !(shape.type === 'bait' && shape.joint === 'center'); }
+  function drawAlt() {
+    var on = isAlt();
+    altFrames().forEach(function(fr, i) {
+      var d = fr.querySelector('.rod-alt'); d.hidden = !on; if (!on) return;
+      var v = SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, uid:'a' + i });
+      ALT_VIEWS = v;
+      var name = i === 0 ? altName : fr.parentNode.dataset.view;
+      d.querySelector('svg').setAttribute('viewBox', v[name].join(' '));
+    });
+  }
+  window.altView = function(name) { altName = name; if (isAlt()) drawAlt(); };
+  var _render = window.renderSVG;
+  window.renderSVG = function() { _render(); if (isAlt()) drawAlt(); };
+  function shapeNote() {}
   document.getElementById('shape-row').addEventListener('click', function(e) {
     var b = e.target.closest('.seg button'); if (!b) return;
     var seg = b.parentNode; shape[seg.dataset.k] = b.dataset.v;
     seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
-    if (!three) { three = true; setMode('3d'); }
     if (window.rod3d && window.rod3d.setShape) window.rod3d.setShape(shape.type, shape.joint);
+    drawAlt();
     shapeNote();
   });
   document.getElementById('mode-toggle').addEventListener('click', shapeNote);
