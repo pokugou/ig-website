@@ -104,7 +104,7 @@
     var pos = 0, n = GAPS.length;
     GAPS.forEach(function (gp, i) {
       pos += gp;
-      var x = X(pos), y = Y(pos), t = hw(pos), next = (i + 1 < n ? GAPS[i + 1] : 120) * k, col = tipThread(pos), dbl = i >= n - DBL;
+      var x = X(pos), y = Y(pos), t = hw(pos), next = (i + 1 < n ? GAPS[i + 1] : 120) * k, col = tipThread(pos), dbl = !spin && i >= n - DBL;
       var size = (spin ? 11 + 18 * Math.pow((i + 1) / n, 3) : 10 + 9 * Math.pow((i + 1) / n, 2)) * v;
       var WW = 20 * v;
       if (dbl) {
@@ -116,7 +116,8 @@
         ring(rx, ry, size, 4.6 * v);
       } else {
         var w1 = Math.min(WW, next * 0.5);
-        line(x + 3, y - f * (t + 1), x - 2, y - f * (t + 5 * v), '#2b2b2b', 2.4 * v); ring(x - 2, y - f * (t + 5 * v), size, 4.2 * v);
+        var sh = 5 * v + (spin ? size * 0.45 : 0);
+        line(x + 3, y - f * (t + 1), x - 2, y - f * (t + sh), '#2b2b2b', 2.4 * v); ring(x - 2, y - f * (t + sh), size, 4.2 * v);
         wrap(x, w1, col, pos, true);
       }
     });

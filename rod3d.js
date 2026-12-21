@@ -198,6 +198,23 @@ function build() {
     const D = size / 10, ringR = D / 2;
     const xRear = gx - L / 2, xFront = gx + L / 2;
     const matName = gx >= TIP_START ? 'tipthread' : 'thread';
+    if (spin) {
+      // single-foot frame: one foot wrapped toward the butt, two legs rising forward to the ring
+      const wire = 0.03 + D * 0.025, fL = L1 * 1.1;
+      wrap(xRear + fL / 2, fL + 0.25, matName, -1, 0.06);
+      const ft = addUp(new THREE.BoxGeometry(fL, 0.035, Math.min(wire * 3, r * 0.6)), metal);
+      ft.position.set(xRear + fL / 2, r + 0.015, 0);
+      const tilt = -0.2, hc = r + H - ringR * Math.cos(tilt), cx = xRear + fL + ringR * 0.35;
+      const ringGrp = new THREE.Group(); ringGrp.position.set(cx, hc, 0); ringGrp.rotation.z = tilt; up.add(ringGrp);
+      const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal);
+      holder.rotation.y = Math.PI / 2; ringGrp.add(holder);
+      const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.6, wire * 1.5, 12, 48), ringInsert);
+      sic.rotation.y = Math.PI / 2; ringGrp.add(sic);
+      const onRing = (ang) => new THREE.Vector3(0, -Math.cos(ang) * ringR, Math.sin(ang) * ringR).applyEuler(ringGrp.rotation).add(ringGrp.position);
+      const foot = new THREE.Vector3(xRear + fL, r + 0.03, 0);
+      for (const sgn of [-1, 1]) strut(foot, onRing(sgn * 0.9), wire);
+      return;
+    }
     // guide wraps sit a little proud so they fully cover the frame feet
     wrap(xRear + L1 / 2, L1 + 0.25, matName, -1, 0.06);
     wrap(xFront - L2 / 2, L2 + 0.25, matName, 1, 0.06);
