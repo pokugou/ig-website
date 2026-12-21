@@ -90,9 +90,97 @@ function makeMat(name, opts) {
   return mats[name];
 }
 
+
+// ===== VS九絵（4ピース・ジンバル・アルミリールシート・ロンググリップ）=====
+// 実寸（cm）で作ってから、ほかの竿と同じ 190 の枠に収まるよう全体を縮める
+const KUE = {
+  len: 448, scale: 190 / 448,
+  pieces: [0, 110, 218, 326],                       // 各ピースの元側の位置（組んだ状態）
+  guides: [96, 145, 172, 205, 230, 263, 293, 318, 341, 366, 390, 414, 434],
+  sizes:  [30, 25, 22, 20, 18, 16, 14, 12, 12, 10, 10, 10, 8],
+  tipStart: 418,
+};
+const kueR = x => 1.35 - (1.35 - 0.3) * Math.max(0, x) / KUE.len;
+function buildKue() {
+  const rod = new THREE.Group(), body = new THREE.Group(); rod.add(body);
+  body.scale.setScalar(KUE.scale);
+  const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); body.add(m); return m; };
+  const metal = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd1, metalness: 1, roughness: 0.22 });
+  const alu = new THREE.MeshPhysicalMaterial({ color: 0xd8dade, metalness: 1, roughness: 0.18 });
+  const ringInsert = new THREE.MeshPhysicalMaterial({ color: 0x1c1d20, metalness: 0.3, roughness: 0.12, clearcoat: 1 });
+  gripDark = null;
+  // ジンバル（四角い金具＋溝）
+  const gb = add(new THREE.BoxGeometry(5, 3.6, 3.6), alu); gb.position.set(-2.5, 0, 0);
+  const slot = add(new THREE.BoxGeometry(5.2, 0.5, 3.7), new THREE.MeshPhysicalMaterial({ color: 0x333333, roughness: 0.5 })); slot.position.set(-2.5, 0, 0);
+  add(tube(0, 1.2, 1.75, 1.75, 48), alu);
+  // リアグリップ → アルミリールシート（スクリュー式）→ フロントグリップ（長い）
+  add(lathe([[1.2, 0], [1.2, 1.65], [22, 1.6], [24, 1.62], [24, 0]], 64), mats.grip);
+  add(tube(24, 27, 1.95, 1.95, 64), mats.reelseat);
+  for (let k = 0; k < 6; k++) add(tube(24.3 + k * 0.45, 24.5 + k * 0.45, 2.02, 2.02, 48), mats.reelseat);
+  add(tube(27, 39, 1.72, 1.72, 64), mats.reelseat);
+  const foot = add(new THREE.BoxGeometry(10, 0.5, 2.2), mats.reelseat); foot.position.set(33, 1.85, 0);
+  add(tube(39, 42, 1.95, 1.95, 64), mats.reelseat);
+  for (let k = 0; k < 6; k++) add(tube(39.3 + k * 0.45, 39.5 + k * 0.45, 2.02, 2.02, 48), mats.reelseat);
+  add(lathe([[42, 0], [42, 1.6], [70, 1.45], [74, 1.4], [74, 0]], 64), mats.grip);
+  // ブランク（ティップ側だけティップカラー）
+  add(tube(74, KUE.tipStart, kueR(74), kueR(KUE.tipStart), 48), mats.blank);
+  add(tube(KUE.tipStart, KUE.len, kueR(KUE.tipStart), kueR(KUE.len), 32), mats.tip);
+  const wrap = (x, w, matName, side = 0, extra = 0) => {
+    const rr = kueR(x) + 0.06 + extra;
+    add(tube(x - w / 2, x + w / 2, rr, rr, 48), mats[matName]);
+    if (side && matName !== 'tipthread') {
+      const e = x + side * (w / 2 - 0.2);
+      const pg = new THREE.CylinderGeometry(rr + 0.01, rr + 0.01, 0.3, 48, 1, true).rotateZ(-Math.PI / 2).translate(e, 0, 0);
+      pinMeshes.push(add(pg, mats.pinline));
+    }
+  };
+  wrap(75.5, 3, 'thread', 1);
+  // 継ぎ目：メス側の口に糸巻き、すぐ手前に段
+  KUE.pieces.slice(1).forEach((jx) => {
+    add(tube(jx - 0.2, jx + 5, kueR(jx) + 0.12, kueR(jx) + 0.1, 48), mats.blank);
+    wrap(jx + 2.2, 4, 'thread', 1);
+    add(tube(jx - 0.25, jx - 0.15, kueR(jx) + 0.02, kueR(jx) + 0.02, 48), new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.6 }));
+  });
+  // ガイド：大口径のダブルフット
+  const strut = (a, b, rad) => {
+    const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+    const m = add(new THREE.CylinderGeometry(rad, rad, len, 10), metal);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  };
+  KUE.guides.forEach((gx, i) => {
+    const D = KUE.sizes[i] / 10, ringR = D / 2, r = kueR(gx), H = D * 1.45, L = D * 2.3, fl = D * 0.55;
+    const matName = gx >= KUE.tipStart ? 'tipthread' : 'thread';
+    const xr = gx - L / 2, xf = gx + L / 2;
+    wrap(xr + fl / 2, fl + 0.6, matName, -1, 0.05); wrap(xf - fl / 2, fl + 0.6, matName, 1, 0.05);
+    const wire = 0.06 + D * 0.03;
+    const tilt = -0.25, hc = r + H - ringR, cx = xf - fl - ringR * 0.2;
+    const g = new THREE.Group(); g.position.set(cx, hc, 0); g.rotation.z = tilt; body.add(g);
+    const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal); holder.rotation.y = Math.PI / 2; g.add(holder);
+    const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.6, wire * 1.5, 12, 48), ringInsert); sic.rotation.y = Math.PI / 2; g.add(sic);
+    const onRing = (ang) => new THREE.Vector3(0, -Math.cos(ang) * ringR, Math.sin(ang) * ringR).applyEuler(g.rotation).add(g.position);
+    const fa = new THREE.Vector3(xr + fl, r + 0.05, 0), fb = new THREE.Vector3(xf - fl, r + 0.05, 0);
+    for (const sgn of [-1, 1]) { strut(fa, onRing(sgn * 1.25), wire); strut(fb, onRing(sgn * 0.55), wire * 0.9); }
+  });
+  // トップガイド
+  const tt = add(new THREE.TorusGeometry(0.55, 0.13, 10, 32), metal);
+  tt.position.set(KUE.len + 0.6, 0.65, 0); tt.rotation.y = Math.PI / 2;
+  add(tube(KUE.len - 1.5, KUE.len + 0.1, 0.35, 0.35, 16), metal);
+  wrap(KUE.len - 3, 3, 'tipthread');
+  rod.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material !== mats.blank) return;
+    const pos = mesh.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / PATTERN_TILE; uv[i * 2 + 1] = Math.atan2(pos.getZ(i), pos.getY(i)) / (Math.PI * 2) + 0.5; }
+    mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  });
+  return rod;
+}
+
 function build() {
-  const rod = new THREE.Group();
   pinMeshes.length = 0;
+  [['blank', { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }], ['tip', { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }], ['thread', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 }], ['tipthread', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 }], ['pinline', { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 }], ['reelseat', { roughness: 0.3, clearcoat: 0.6 }], ['grip', { roughness: 0.85 }]].forEach(([n, o]) => makeMat(n, o));
+  if (SHAPE.series === 'vskue') return buildKue();
+  const rod = new THREE.Group();
   const spin = SHAPE.type === 'spin';
   const GUIDES = GUIDE_SETS[SHAPE.type].pos, GUIDE_SIZES = GUIDE_SETS[SHAPE.type].size;
   // everything that faces the reel/guides side goes in 'up': flipped under the rod for spinning
@@ -269,6 +357,12 @@ function build() {
   return rod;
 }
 
+const VIEWS_KUE = {
+  handle: { target: [14, -0.2, 0], dist: 34, az: -0.45, el: 0.28 },
+  seat:   { target: [14, 0, 0], dist: 16, az: -0.75, el: 0.1 },
+  guide:  { target: [61.5, 1.6, 0], dist: 10, az: -0.6, el: 0.2 },
+  tip:    { target: [176, 0.6, 0], dist: 34, az: -0.35, el: 0.3 },
+};
 const VIEWS3D = {
   all:    { target: [92, 0, 0], dist: 170, az: -0.12, el: 0.25 },
   tip:    { target: [172, 0.6, 0], dist: 36, az: -0.35, el: 0.3 },
@@ -385,8 +479,8 @@ window.rod3d = {
   },
   start() { if (!raf) raf = requestAnimationFrame(loop); resize(); },
   stop() { cancelAnimationFrame(raf); raf = 0; },
-  setShape(type, joint, foot) {
-    SHAPE = { type, joint, foot };
+  setShape(type, joint, foot, series) {
+    SHAPE = { type, joint, foot, series };
     if (!scene || !rodGroup) return;
     scene.remove(rodGroup);
     rodGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); });
@@ -435,7 +529,7 @@ window.rod3d = {
   },
   focus(name) {
     if (!this.ready || !VIEWS3D[name]) return;
-    const v = VIEWS3D[name];
+    const v = (SHAPE.series === 'vskue' && VIEWS_KUE[name]) || VIEWS3D[name];
     animFrom = { t0: performance.now(), p0: camera.position.clone(), p1: camPos(v),
                  q0: controls.target.clone(), q1: new THREE.Vector3(...v.target) };
   },

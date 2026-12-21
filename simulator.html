@@ -1030,7 +1030,8 @@ renderSVG();
 } }
 </script>
 <script src="sim-rod2d.js?v=4"></script>
-<script type="module" src="rod3d.js?v=42"></script>
+<script src="sim-kue2d.js?v=1"></script>
+<script type="module" src="rod3d.js?v=43"></script>
 <script>
 (function() {
   var three = true;
@@ -1067,12 +1068,12 @@ renderSVG();
     d.innerHTML = '<svg class="sim-rod" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet"></svg>';
     fr.insertBefore(d, fr.firstChild.nextSibling);
   });
-  function isAlt() { return !(shape.type === 'bait' && shape.joint === 'center' && footOf() === 'double'); }
+  function isAlt() { return (series && series.id === 'vskue') || !(shape.type === 'bait' && shape.joint === 'center' && footOf() === 'double'); }
   function drawAlt() {
     var on = isAlt();
     altFrames().forEach(function(fr, i) {
       var d = fr.querySelector('.rod-alt'); d.hidden = !on; if (!on) return;
-      var v = SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), uid:'a' + i });
+      var v = (series && series.id === 'vskue') ? SimKue.render(d.querySelector('svg'), state, { uid:'a' + i }) : SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), uid:'a' + i });
       ALT_VIEWS = v;
       var name = i === 0 ? altName : fr.parentNode.dataset.view;
       d.querySelector('svg').setAttribute('viewBox', v[name].join(' '));
@@ -1116,7 +1117,7 @@ renderSVG();
     applyShape();
   });
   function applyShape() {
-    if (window.rod3d && window.rod3d.setShape) window.rod3d.setShape(shape.type, shape.joint, footOf());
+    if (window.rod3d && window.rod3d.setShape) window.rod3d.setShape(shape.type, shape.joint, footOf(), series && series.id);
     drawAlt();
   }
   function shapeNote() {}
