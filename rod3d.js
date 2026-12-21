@@ -220,16 +220,24 @@ function build() {
 
   // Butt cap: black rubber, flared toward the end
   // Butt end: darker cork end piece, one dividing line, then the main butt grip
+  // GTLJ・GTSLJ のベイト（写真）：丸いEVAのエンド、長めの露出ブランク、ふくらんだ長めのリアグリップ、フードの先に金属スリーブ
+  const LJ = !spin && (SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj');
+  if (LJ) {
+    gripDark = null;
+    add(lathe([[-6, 0], [-6, 1.0], [-5.75, 1.18], [-5.1, 1.2], [-3.8, 1.08], [-1.4, 0.9], [-0.2, 0.86], [0.4, 0.62], [0.4, 0]], 64), mats.grip);
+    add(tube(0.4, 13, 0.56, 0.56), mats.blank);
+    add(lathe([[13, 0.56], [13, 0.78], [13.3, 0.92], [15.5, 1.12], [18.5, 1.25], [21.2, 1.2], [22.2, 1.1], [22.4, 1.085], [22.4, 0.56]], 64), mats.grip);
+  } else {
   gripDark = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.8 });
   add(lathe([[-5.25, 0], [-5.25, 0.98], [-5.15, 1.11], [-4.98, 1.17], [-4.7, 1.17], [-4.7, 0]], 64), gripDark);
   add(tube(-4.7, -4.6, 1.175, 1.17, 64), rubber);
   add(lathe([[-4.6, 0], [-4.6, 1.16], [-2.4, 0.97], [-0.5, 0.8], [-0.15, 0.74], [0, 0.6], [0, 0]], 64), mats.grip);
   // Exposed butt blank between cap and rear grip, with winding checks
   add(tube(0, 17.9, 0.56, 0.56), mats.blank);
-  // Rear grip: short EVA, bulged
   // IKA-RF-EVA (47mm): φ19 chamfered butt end → φ28, then a 2mm φ21.7 spigot into the seat mouth
   { const x0 = 22.4 - 4.5;
     add(lathe([[x0, 0.56], [x0, 0.85], [x0 + 0.12, 0.95], [x0 + 4.5, 1.4], [x0 + 4.5, 1.085], [x0 + 4.7, 1.085], [x0 + 4.7, 0.56]], 64), mats.grip); }
+  }
   // Fuji ACS reel seat (113mm). Flared mouth at the butt end, threads + nut toward the tip.
   const S0 = 22.4, SL = 11.3;
   add(lathe([[S0, 1.06], [S0, 1.4], [S0 + 0.4, 1.4], [S0 + 0.55, 1.2], [S0 + 1.6, 1.12], [S0 + 3.4, 1.02],
@@ -267,6 +275,7 @@ function build() {
   }
   // Carbon front grip
   add(lathe([[NUT0 + 2.9, 1.3], [NUT0 + 3.1, 1.42], [GRIP_FRONT_END - 0.4, 1.42], [GRIP_FRONT_END, 1.3], [GRIP_FRONT_END, 0.5]], 64), carbon);
+  if (LJ) add(lathe([[GRIP_FRONT_END, 0.5], [GRIP_FRONT_END, 0.66], [GRIP_FRONT_END + 3.4, 0.63], [GRIP_FRONT_END + 3.6, 0.58], [GRIP_FRONT_END + 3.6, 0.5]], 48), chrome);
 
   // Blank + tip
   add(tube(GRIP_FRONT_END, TIP_START, blankR(GRIP_FRONT_END), blankR(TIP_START), 48), mats.blank);
@@ -284,7 +293,8 @@ function build() {
       pinMeshes.push(add(pg, mats.pinline));
     }
   };
-  wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 0.6, 1.1, 'thread', 1);
+  if (LJ) { wrap(1.0, 1.0, 'thread', 1); wrap(12.4, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 4.3, 1.4, 'thread', 1); }
+  else { wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 0.6, 1.1, 'thread', 1); }
 
   // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
   const strut = (a, b, rad) => {

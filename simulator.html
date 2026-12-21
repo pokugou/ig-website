@@ -1056,9 +1056,9 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="sim-rod2d.js?v=4"></script>
+<script src="sim-rod2d.js?v=5"></script>
 <script src="sim-kue2d.js?v=3"></script>
-<script type="module" src="rod3d.js?v=48"></script>
+<script type="module" src="rod3d.js?v=49"></script>
 <script>
 (function() {
   var three = true;
@@ -1100,7 +1100,7 @@ renderSVG();
     var on = isAlt();
     altFrames().forEach(function(fr, i) {
       var d = fr.querySelector('.rod-alt'); d.hidden = !on; if (!on) return;
-      var v = (series && series.id === 'vskue') ? SimKue.render(d.querySelector('svg'), state, { uid:'a' + i }) : SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), uid:'a' + i });
+      var v = (series && series.id === 'vskue') ? SimKue.render(d.querySelector('svg'), state, { uid:'a' + i }) : SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), style:(series && (series.id === 'gtlj' || series.id === 'gtslj')) ? 'lj' : '', uid:'a' + i });
       ALT_VIEWS = v;
       var name = i === 0 ? altName : fr.parentNode.dataset.view;
       d.querySelector('svg').setAttribute('viewBox', v[name].join(' '));
