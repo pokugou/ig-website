@@ -321,6 +321,7 @@
       .swatch-cat-row { gap:8px !important; margin-bottom:8px !important; align-items:flex-start !important; }
       .swatch-cat-row .swatch-cat-label { flex:0 0 62px !important; font-size:.58rem !important; padding-top:4px; }
     }
+    .btn-line { color:#06c755 !important; border-color:#06c755 !important; text-decoration:none; font-weight:700; }
   </style>
 </head>
 <body>
@@ -522,7 +523,8 @@
     <!-- Actions -->
     <div class="sim-actions">
       <a href="order" class="btn-order-main" id="btn-order">この配色でオーダー →</a>
-      <button class="btn-secondary" id="btn-save">画像を保存する</button>
+      <button class="btn-secondary" id="btn-save">画像を保存する（配色つき）</button>
+      <a class="btn-secondary btn-line" href="https://lin.ee/8eONfci" target="_blank" rel="noopener">保存した画像を公式LINEで送る</a>
       <button class="btn-secondary" id="btn-share">配色をコピーする</button>
       <div class="share-toast" id="share-toast">✓ クリップボードにコピーしました</div>
     </div>
@@ -865,7 +867,14 @@ document.getElementById('btn-save').addEventListener('click', function() {
     var x3 = c3.getContext('2d'), g = x3.createRadialGradient(c3.width/2, c3.height*0.4, 0, c3.width/2, c3.height*0.4, c3.width*0.6);
     g.addColorStop(0, '#dcdde0'); g.addColorStop(1, '#c3c5c8'); x3.fillStyle = g; x3.fillRect(0, 0, c3.width, c3.height);
     x3.drawImage(src, 0, 0);
-    var l3 = document.createElement('a'); l3.download = 'IG_rod_color_3D.png'; l3.href = c3.toDataURL('image/png'); l3.click();
+    deliverImage(c3);
+    return;
+  }
+  var alt = document.querySelector('#rod-main .rod-alt');
+  if (alt && !alt.hidden) {
+    var sv = alt.querySelector('svg').cloneNode(true); sv.setAttribute('viewBox', '0 0 1200 400'); sv.setAttribute('width', 2400); sv.setAttribute('height', 800);
+    var im = new Image(); im.onload = function() { var cc = document.createElement('canvas'); cc.width = 2400; cc.height = 800; var xx = cc.getContext('2d'); xx.fillStyle = '#fff'; xx.fillRect(0, 0, 2400, 800); xx.drawImage(im, 0, 0); deliverImage(cc); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv));
     return;
   }
   var W = 1684, H = 1190, parts = ['blank','tip','thread','tipthread','reelseat','grip','pinline'];
@@ -899,12 +908,46 @@ document.getElementById('btn-save').addEventListener('click', function() {
     ctx.drawImage(imgs[parts.length + 1], 0, 0, W, H);
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(imgs[parts.length + 2], 0, 0, W, H);
-    var link = document.createElement('a');
-    link.download = 'IG_rod_color.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    deliverImage(canvas);
   });
 });
+
+// 竿の絵＋配色の一覧を1枚にまとめて、保存（スマホは共有シートで写真に保存・LINEに送れる）
+function deliverImage(rodCanvas) {
+  var W = 1200, rows = [['ブランクス','blank'],['ティップ','tip'],['スレッド','thread'],['ティップスレッド','tipthread'],['ピンライン','pinline'],['リールシート','reelseat'],['グリップ','grip']];
+  var rodH = Math.round(rodCanvas.height * W / rodCanvas.width), rowH = 64, top = 110;
+  var H = top + rodH + 40 + Math.ceil(rows.length / 2) * rowH + 110;
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#111'; x.fillRect(0, 0, W, 90);
+  x.fillStyle = '#fff'; x.font = '900 40px "Noto Sans JP", sans-serif'; x.textBaseline = 'middle';
+  x.fillText('IG Rod Planning　カラーシミュレーター', 40, 46);
+  x.drawImage(rodCanvas, 0, top, W, rodH);
+  var y0 = top + rodH + 40;
+  x.font = '700 30px "Noto Sans JP", sans-serif';
+  rows.forEach(function(r, i) {
+    var cx = 40 + (i % 2) * 580, cy = y0 + Math.floor(i / 2) * rowH + rowH / 2, c0 = state[r[1]];
+    x.fillStyle = c0.id === 'none' ? '#fff' : c0.hex; x.beginPath(); x.arc(cx + 18, cy, 18, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#ccc'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#888'; x.font = '500 24px "Noto Sans JP", sans-serif'; x.fillText(r[0], cx + 50, cy);
+    x.fillStyle = '#111'; x.font = '700 28px "Noto Sans JP", sans-serif'; x.fillText(c0.name, cx + 280, cy);
+  });
+  var yb = y0 + Math.ceil(rows.length / 2) * rowH + 30;
+  x.fillStyle = '#555'; x.font = '500 24px "Noto Sans JP", sans-serif';
+  x.fillText('竿の形：' + (window.simShape ? simShape.typeName() + '・' + simShape.jointName() : ''), 40, yb + 10);
+  x.fillStyle = '#c0282d'; x.fillText('この画像を公式LINEに送ると、配色のご相談がスムーズです', 40, yb + 50);
+  c.toBlob(function(blob) {
+    var file = new File([blob], 'IG_rod_color.png', { type: 'image/png' });
+    var mobile = matchMedia('(max-width:768px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
+    if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'ロッドの配色' }).catch(function(){});
+      return;
+    }
+    var a = document.createElement('a'); a.download = 'IG_rod_color.png'; a.href = URL.createObjectURL(blob); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }, 'image/png');
+}
 
 document.getElementById('btn-order').addEventListener('click', function(e) {
   e.preventDefault();
