@@ -95,6 +95,34 @@
     table.items .c-qty { width: 4.6rem; }
     table.items .c-note { width: 6rem; }
     .title-bar { letter-spacing: 0.5em; padding-left: 0.5em; }
+
+    /* スマホで入力するときは文字を大きく、内訳は1行ずつカードのように縦に並べる（PDFはいつもの表のまま） */
+    body:not(.pdf-capture) .greet textarea { font-size: 15px; height: 9.5rem; }
+    body:not(.pdf-capture) .side { font-size: 15px; }
+    body:not(.pdf-capture) .side .date input { font-size: 16px; }
+    body:not(.pdf-capture) .field .k { font-size: 14px; }
+    body:not(.pdf-capture) .sec-title span { font-size: 17px; }
+    body:not(.pdf-capture) .memo-title { font-size: 15px; }
+    body:not(.pdf-capture) .memo textarea { font-size: 16px; }
+    body:not(.pdf-capture) .items-wrap { overflow: visible; }
+    body:not(.pdf-capture) table.items, body:not(.pdf-capture) table.items tbody { display: block; }
+    body:not(.pdf-capture) table.items thead { display: none; }
+    body:not(.pdf-capture) table.items tbody tr { display: grid; grid-template-columns: 2rem 1fr 1fr 2.4rem; border: 1px solid var(--ink); margin-bottom: 0.5rem; }
+    body:not(.pdf-capture) table.items td { width: auto !important; border: none; border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); }
+    body:not(.pdf-capture) table.items td.c-no { grid-column: 1; grid-row: 1 / 4; border: none; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    body:not(.pdf-capture) table.items td.c-name { grid-column: 2 / 4; grid-row: 1; border-top: none; }
+    body:not(.pdf-capture) table.items td.c-price { grid-column: 2; grid-row: 2; }
+    body:not(.pdf-capture) table.items td.c-qty { grid-column: 3; grid-row: 2; }
+    body:not(.pdf-capture) table.items td.c-note { grid-column: 2 / 4; grid-row: 3; }
+    body:not(.pdf-capture) table.items td.c-del { grid-column: 4; grid-row: 1 / 4; width: auto; display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--line2) !important; }
+    body:not(.pdf-capture) table.items td.c-name::before, body:not(.pdf-capture) table.items td.c-price::before, body:not(.pdf-capture) table.items td.c-qty::before, body:not(.pdf-capture) table.items td.c-note::before { display: block; font-size: 11px; color: var(--sub); padding: 0.2rem 0.5rem 0; line-height: 1.2; }
+    body:not(.pdf-capture) table.items td.c-name::before { content: '内容'; }
+    body:not(.pdf-capture) table.items td.c-price::before { content: '税抜単価'; }
+    body:not(.pdf-capture) table.items td.c-qty::before { content: '発注単位'; }
+    body:not(.pdf-capture) table.items td.c-note::before { content: '備考'; }
+    body:not(.pdf-capture) table.items td input { font-size: 16px; padding: 0.15rem 0.5rem 0.35rem; }
+    body:not(.pdf-capture) table.items td.c-name input, body:not(.pdf-capture) table.items td.c-qty input, body:not(.pdf-capture) table.items td.c-price input { text-align: left; }
+    body:not(.pdf-capture) .del-row-btn { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
   }
 
   .pdf-capture .toolbar, .pdf-capture .options { visibility: hidden; }
