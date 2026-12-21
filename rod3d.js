@@ -12,7 +12,7 @@ const GUIDE_SETS = {
   spin: { pos: [70, 96, 116, 132, 146, 158, 168, 177, 185], size: [25, 16, 12, 10, 8, 7, 6, 5.5, 5.5] },
 };
 // joint position along the rod (cm) per joint style
-const JOINT_X = { one: null, center: 96, butt: GRIP_FRONT_END + 2.2 };
+const JOINT_X = { one: [], center: [96], butt: [GRIP_FRONT_END + 2.2], four: [76, 114, 152] };
 let SHAPE = { type: 'bait', joint: 'center' };
 // Fuji KWSG: size -> [H, L1, L2, L] in mm (official table)
 const KWSG = {
@@ -244,13 +244,12 @@ function build() {
     }
   });
   // Joint: slightly thicker female end with a thread wrap, so the joint reads at a glance
-  const jx = JOINT_X[SHAPE.joint];
-  if (jx) {
+  (JOINT_X[SHAPE.joint] || []).forEach((jx) => {
     const jr = blankR(jx);
     add(tube(jx - 3.2, jx, jr + 0.05, jr + 0.045, 48), mats.blank);
     wrap(jx - 0.5, 0.9, 'thread', 1);
     add(tube(jx, jx + 0.06, jr + 0.012, jr + 0.012, 48), new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.6 }));
-  }
+  });
   // Tip top
   const tt = add(new THREE.TorusGeometry(0.28, 0.07, 10, 32), metal);
   tt.position.set(ROD_LEN + 0.3, spin ? -0.32 : 0.32, 0); tt.rotation.y = Math.PI / 2;

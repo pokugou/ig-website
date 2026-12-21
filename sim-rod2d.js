@@ -52,7 +52,7 @@
       '<pattern id="' + uid + 'ck" width="15" height="11" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="rgba(90,55,20,.45)"/><circle cx="10.5" cy="7.5" r="1.1" fill="rgba(90,55,20,.4)"/><circle cx="7.5" cy="1.5" r=".8" fill="rgba(255,240,210,.45)"/><circle cx="13" cy="2.5" r=".6" fill="rgba(90,55,20,.5)"/></pattern>';
 
     var spin = opt.type === 'spin', f = spin ? -1 : 1, joint = opt.joint || 'center';
-    var one = joint === 'one', center = joint === 'center', butt = !one && !center;
+    var four = joint === 'four', one = joint === 'one' || four, center = joint === 'center', butt = !one && !center;
     var TOTAL = 1900, TIP = 260, DBL = 3;
     var GAPS = spin ? [75, 90, 110, 135, 170, 220] : [38, 42, 48, 55, 63, 75, 92, 115, 145, 185];
     var g = [15, 3, 126, 35, spin ? 330 : 380, 100, 12];   // シート前の糸巻き, リング, リールシート, シート後ろのグリップ, シート後端〜竿尻, リアグリップ, キャップ
@@ -95,6 +95,7 @@
       wrap(X(J) - 22 * v / 1.3, 22 * v / 1.3, c.thread, J - 1, false);
     }
     if (butt) wrap(X(L) - 18, 18, c.thread, L - 1, false);
+    if (four) [0.3, 0.52, 0.74].forEach(function (r) { var p = L * r; wrap(X(p) - 14 * v, 14 * v, c.thread, p, false); line(X(p), Y(p) - hw(p) - 1, X(p), Y(p) + hw(p) + 1, 'rgba(0,0,0,.55)', 1.2 * v); });
     if (!butt) [80, 180].forEach(function (d, i) { var p = L - d; if (p > 0) wrap(X(p) - (i ? 5 : 8) * v, (i ? 10 : 16) * v, c.thread, p, false); });
 
     // --- トップガイドとガイド

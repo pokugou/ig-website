@@ -275,6 +275,7 @@
     .seg { display:inline-flex; border:1px solid #d6d6d6; border-radius:999px; padding:2px; background:#fff; }
     .seg button { border:0; background:none; padding:5px 11px; border-radius:999px; font-size:.7rem; font-weight:700; color:#666; cursor:pointer; font-family:inherit; white-space:nowrap; }
     .seg button.on { background:#c0282d; color:#fff; }
+    .seg button:disabled { opacity:.3; cursor:not-allowed; }
     .shape-2d-note { font-size:.62rem; color:#c0282d; margin:-.4rem 0 .6rem; }
     @media (max-width:768px) { .seg button { padding:5px 8px; font-size:.66rem; } .shape-row { gap:.4rem .8rem; padding:0 .3rem .6rem; } }
     .rod-alt { position:absolute; inset:0; z-index:4; background:#fff; }
@@ -474,7 +475,7 @@
     <details class="shape-box" id="shape-box"><summary><span class="step-no">2</span>竿の形：<b id="shape-sum">ベイト・センター2ピース</b><span class="shape-chg">変更</span></summary>
     <div class="shape-row" id="shape-row">
       <div class="shape-group"><span class="shape-label">タイプ</span><div class="seg" data-k="type"><button type="button" data-v="bait" class="on">ベイト</button><button type="button" data-v="spin">スピニング</button></div></div>
-      <div class="shape-group"><span class="shape-label">継ぎ</span><div class="seg" data-k="joint"><button type="button" data-v="one">ワンピース</button><button type="button" data-v="center" class="on">センター2ピース</button><button type="button" data-v="butt">バットジョイント</button></div></div>
+      <div class="shape-group"><span class="shape-label">継ぎ</span><div class="seg" data-k="joint"><button type="button" data-v="one">ワンピース</button><button type="button" data-v="center" class="on">センター2ピース</button><button type="button" data-v="butt">バットジョイント</button><button type="button" data-v="four">4ピース</button></div></div>
     </div>
     </details>
     <p class="shape-2d-note" id="shape-2d-note" hidden>※ 2Dの線画はベイト・センター2ピースの図です。選んだ形は3Dでご確認ください。</p>
@@ -1028,8 +1029,8 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="sim-rod2d.js?v=3"></script>
-<script type="module" src="rod3d.js?v=41"></script>
+<script src="sim-rod2d.js?v=4"></script>
+<script type="module" src="rod3d.js?v=42"></script>
 <script>
 (function() {
   var three = true;
@@ -1056,7 +1057,7 @@ renderSVG();
   window.addEventListener('rod3d-ready', function(){ if (three) setMode('3d'); });
   // 竿のタイプ・継ぎ
   var shape = { type:'bait', joint:'center' };
-  var NAMES = { bait:'ベイト', spin:'スピニング', one:'ワンピース', center:'センター2ピース', butt:'バットジョイント' };
+  var NAMES = { bait:'ベイト', spin:'スピニング', one:'ワンピース', center:'センター2ピース', butt:'バットジョイント', four:'4ピース' };
   window.simShape = { typeName:function(){ return NAMES[shape.type]; }, jointName:function(){ return NAMES[shape.joint]; } };
   // 2D：ベイト・センター2ピース以外は、その形の竿をその場で描く（サムネイルも同じ）
   var ALT_VIEWS = null, altName = 'all';
@@ -1083,16 +1084,16 @@ renderSVG();
   // ① シリーズ：ガイドのフット（ダブル／シングル）はシリーズで決まる
   // foot: 'double' | 'single' | null（null＝タイプで自動：ベイト＝ダブル、スピニング＝シングル）
   var SERIES = [
-    { id:'strix', name:'STRIX EDGE', sub:'イカメタル／ティップラン', foot:null },
-    { id:'gtslj', name:'GTSLJ', sub:'超万能ライトオフショア', foot:null },
-    { id:'gtlj',  name:'GTLJ', sub:'ライトジギング', foot:null },
-    { id:'gtj',   name:'GT J', sub:'ジギング', foot:null },
-    { id:'gts',   name:'GTS', sub:'スロージギング', foot:null },
-    { id:'gtr',   name:'GTR', sub:'タイラバ', foot:null },
-    { id:'gtx',   name:'GTX', sub:'ロックショア', foot:null },
+    { id:'strix', name:'STRIX EDGE', sub:'イカメタル／ティップラン', foot:null, joint:'center' },
+    { id:'gtslj', name:'GTSLJ', sub:'超万能ライトオフショア', foot:null, joint:'one' },
+    { id:'gtlj',  name:'GTLJ', sub:'ライトジギング', foot:null, joint:'one' },
+    { id:'gtj',   name:'GT J', sub:'ジギング', foot:null, joint:'one' },
+    { id:'gts',   name:'GTS', sub:'スロージギング', foot:null, joint:'one' },
+    { id:'gtr',   name:'GTR', sub:'タイラバ', foot:null, joint:'one' },
+    { id:'gtx',   name:'GTX', sub:'ロックショア', foot:null, joint:'center' },
     { id:'ika',   name:'イカ竿', sub:'船竿', foot:null },
-    { id:'ishidai', name:'VS石鯛', sub:'底物', foot:null },
-    { id:'vskue', name:'VS九絵', sub:'底物', foot:null },
+    { id:'ishidai', name:'VS石鯛', sub:'底物', foot:null, joint:'four' },
+    { id:'vskue', name:'VS九絵', sub:'底物', foot:null, joint:'four' },
     { id:'other', name:'その他・未定', sub:'オリジナル／リメイク', foot:null },
   ];
   var series = null;
@@ -1109,6 +1110,10 @@ renderSVG();
     document.getElementById('series-chg').textContent = '変更';
     document.getElementById('series-box').open = false;
     cust.classList.remove('series-pending');
+    // 継ぎ方がシリーズで決まっているものは、それに合わせて固定
+    var jseg = document.querySelector('.seg[data-k=joint]');
+    jseg.querySelectorAll('button').forEach(function(x){ x.disabled = !!series.joint && x.dataset.v !== series.joint; });
+    if (series.joint) { shape.joint = series.joint; jseg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.v === series.joint); }); shapeSum(); }
     applyShape();
   });
   function applyShape() {
