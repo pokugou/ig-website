@@ -159,13 +159,22 @@ function buildKue() {
     const xr = gx - L / 2, xf = gx + L / 2;
     wrap(xr + fl / 2, fl + 0.6, matName, -1, 0.05); wrap(xf - fl / 2, fl + 0.6, matName, 1, 0.05);
     const wire = 0.06 + D * 0.03;
-    const tilt = -0.25, hc = r + H - ringR, cx = xf - fl - ringR * 0.2;
+    // Fuji HB：リングはまっすぐ立ち、前後の足から板状のフレームが山形に支える
+    const tilt = 0, hc = r + H - ringR, cx = gx;
     const g = new THREE.Group(); g.position.set(cx, hc, 0); g.rotation.z = tilt; body.add(g);
     const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal); holder.rotation.y = Math.PI / 2; g.add(holder);
     const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.6, wire * 1.5, 12, 48), ringInsert); sic.rotation.y = Math.PI / 2; g.add(sic);
     const onRing = (ang) => new THREE.Vector3(0, -Math.cos(ang) * ringR, Math.sin(ang) * ringR).applyEuler(g.rotation).add(g.position);
+    const plate = (a, b, w) => {   // 板状のフレーム（幅 w、厚み薄め）
+      const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+      const m = add(new THREE.BoxGeometry(wire * 1.1, len, w), metal);
+      m.position.copy(a).addScaledVector(d, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    };
+    const bottom = new THREE.Vector3(cx, hc - ringR - wire * 1.2, 0);
     const fa = new THREE.Vector3(xr + fl, r + 0.05, 0), fb = new THREE.Vector3(xf - fl, r + 0.05, 0);
-    for (const sgn of [-1, 1]) { strut(fa, onRing(sgn * 1.25), wire); strut(fb, onRing(sgn * 0.55), wire * 0.9); }
+    plate(fa, bottom, D * 0.32); plate(fb, bottom, D * 0.32);
+    plate(new THREE.Vector3(cx, hc - ringR * 0.9, 0), bottom, D * 0.22);
   });
   // トップガイド
   const tt = add(new THREE.TorusGeometry(0.55, 0.13, 10, 32), metal);

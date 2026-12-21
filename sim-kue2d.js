@@ -45,11 +45,10 @@
     function guide(y, p, size, r, col) {
       var D = size / 10, L = D * 2.3, fl = D * 0.55, xr = p - L / 2, xf = p + L / 2;
       wrap(y, xr, fl + 0.3, r, col, -1); wrap(y, xf - fl - 0.3, fl + 0.3, r, col, 1);
-      var top = y - r * S - D * 1.45 * 4.2, cx = X(xf - fl) - 2;
-      line(X(xr + fl), y - r * S - 1, cx, top + 4, '#2b2b2b', 2.2);
-      line(X(xf - fl), y - r * S - 1, cx + 1, top + 6, '#2b2b2b', 2.2);
-      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 1.1 + 1.5) + '" ry="' + r1(D * 2.1 + 2) + '" fill="none" stroke="#2b2b2b" stroke-width="2.6"/>';
-      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 1.1) + '" ry="' + r1(D * 2.1) + '" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/>';
+      var top = y - r * S - D * 1.45 * 4.2, cx = X(p), rb = top + D * 2.1 + 2;   // HB：まっすぐ立つリングを山形の板フレームで支える
+      path('M' + r1(X(xr + fl)) + ' ' + r1(y - r * S) + 'L' + r1(cx - 1.5) + ' ' + r1(rb) + 'L' + r1(cx + 1.5) + ' ' + r1(rb) + 'L' + r1(X(xf - fl)) + ' ' + r1(y - r * S) + 'L' + r1(X(xf - fl) - 4) + ' ' + r1(y - r * S) + 'L' + r1(cx) + ' ' + r1(rb + 5) + 'L' + r1(X(xr + fl) + 4) + ' ' + r1(y - r * S) + 'z', '#3a3a3a');
+      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 0.7 + 1.5) + '" ry="' + r1(D * 2.1 + 2) + '" fill="none" stroke="#2b2b2b" stroke-width="2.6"/>';
+      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 0.7) + '" ry="' + r1(D * 2.1) + '" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/>';
     }
 
     PIECES.forEach(function (pc, i) {
