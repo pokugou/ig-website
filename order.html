@@ -1620,6 +1620,7 @@ window.addEventListener('load', function fromSimulator(){
   var note = document.querySelector('textarea[name="note"]');
   if (note && !note.value) {
     note.value = '【カラーシミュレーターの配色】\n'
+      + (q.get('series') ? 'シリーズ：' + q.get('series') + '\n' : '')
       + (q.get('type') ? 'タイプ：' + q.get('type') + (q.get('joint') ? '／' + q.get('joint') : '') + '\n' : '')
       + 'ブランクス：' + (q.get('blank')||'') + '\nティップ：' + (q.get('tip')||'') + '\nスレッド：' + (q.get('thread')||'')
       + '\nティップスレッド：' + (q.get('tipthread')||'') + '\nピンライン：' + (q.get('pinline')||'')

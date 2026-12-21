@@ -198,7 +198,7 @@ function build() {
     const D = size / 10, ringR = D / 2;
     const xRear = gx - L / 2, xFront = gx + L / 2;
     const matName = gx >= TIP_START ? 'tipthread' : 'thread';
-    if (spin) {
+    if (SHAPE.foot === 'single' || (!SHAPE.foot && spin)) {
       // single-foot frame: one foot wrapped toward the butt, two legs rising forward to the ring
       const wire = 0.03 + D * 0.025, fL = L1 * 1.1;
       wrap(xRear + fL / 2, fL + 0.25, matName, -1, 0.06);
@@ -386,8 +386,8 @@ window.rod3d = {
   },
   start() { if (!raf) raf = requestAnimationFrame(loop); resize(); },
   stop() { cancelAnimationFrame(raf); raf = 0; },
-  setShape(type, joint) {
-    SHAPE = { type, joint };
+  setShape(type, joint, foot) {
+    SHAPE = { type, joint, foot };
     if (!scene || !rodGroup) return;
     scene.remove(rodGroup);
     rodGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); });

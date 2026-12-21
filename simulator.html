@@ -322,6 +322,15 @@
       .swatch-cat-row .swatch-cat-label { flex:0 0 62px !important; font-size:.58rem !important; padding-top:4px; }
     }
     .btn-line { color:#06c755 !important; border-color:#06c755 !important; text-decoration:none; font-weight:700; }
+    .step-no { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:#111; color:#fff; font-size:.62rem; font-weight:800; margin-right:.2rem; flex:0 0 auto; }
+    .series-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:6px; margin-top:.55rem; }
+    .series-btn { border:1.5px solid #ddd; background:#fff; border-radius:8px; padding:.45rem .5rem; text-align:left; cursor:pointer; font-family:inherit; line-height:1.25; }
+    .series-btn b { display:block; font-size:.78rem; color:#111; }
+    .series-btn small { font-size:.6rem; color:#888; }
+    .series-btn.on { border-color:#c0282d; background:#fdf0f0; }
+    .series-btn.on b { color:#c0282d; }
+    .series-box:not([open]) + .shape-box { margin-top:0; }
+    .series-pending .parts-row, .series-pending .swatch-panel, .series-pending .sim-actions, .series-pending #shape-box { opacity:.35; pointer-events:none; }
   </style>
 </head>
 <body>
@@ -450,7 +459,10 @@
       <p>パーツをクリックして色を選択してください</p>
     </div>
 
-    <details class="shape-box" id="shape-box"><summary>竿の形：<b id="shape-sum">ベイト・センター2ピース</b><span class="shape-chg">変更</span></summary>
+    <details class="shape-box series-box" id="series-box" open><summary><span class="step-no">1</span>シリーズ：<b id="series-sum">選んでください</b><span class="shape-chg" id="series-chg">選ぶ</span></summary>
+      <div class="series-grid" id="series-grid"></div>
+    </details>
+    <details class="shape-box" id="shape-box"><summary><span class="step-no">2</span>竿の形：<b id="shape-sum">ベイト・センター2ピース</b><span class="shape-chg">変更</span></summary>
     <div class="shape-row" id="shape-row">
       <div class="shape-group"><span class="shape-label">タイプ</span><div class="seg" data-k="type"><button type="button" data-v="bait" class="on">ベイト</button><button type="button" data-v="spin">スピニング</button></div></div>
       <div class="shape-group"><span class="shape-label">継ぎ</span><div class="seg" data-k="joint"><button type="button" data-v="one">ワンピース</button><button type="button" data-v="center" class="on">センター2ピース</button><button type="button" data-v="butt">バットジョイント</button></div></div>
@@ -935,7 +947,7 @@ function deliverImage(rodCanvas) {
   });
   var yb = y0 + Math.ceil(rows.length / 2) * rowH + 30;
   x.fillStyle = '#555'; x.font = '500 24px "Noto Sans JP", sans-serif';
-  x.fillText('竿の形：' + (window.simShape ? simShape.typeName() + '・' + simShape.jointName() : ''), 40, yb + 10);
+  x.fillText((window.simSeries && simSeries() ? 'シリーズ：' + simSeries() + '　' : '') + '竿の形：' + (window.simShape ? simShape.typeName() + '・' + simShape.jointName() : ''), 40, yb + 10);
   x.fillStyle = '#c0282d'; x.fillText('この画像を公式LINEに送ると、配色のご相談がスムーズです', 40, yb + 50);
   c.toBlob(function(blob) {
     var file = new File([blob], 'IG_rod_color.png', { type: 'image/png' });
@@ -962,6 +974,7 @@ document.getElementById('btn-order').addEventListener('click', function(e) {
     sim: '1',
   });
   if (window.simShape) { params.set('type', window.simShape.typeName()); params.set('joint', window.simShape.jointName()); }
+  if (window.simSeries && simSeries()) params.set('series', simSeries());
   window.location.href = 'order.html?' + params.toString();
 });
 
@@ -989,8 +1002,8 @@ renderSVG();
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="sim-rod2d.js?v=2"></script>
-<script type="module" src="rod3d.js?v=40"></script>
+<script src="sim-rod2d.js?v=3"></script>
+<script type="module" src="rod3d.js?v=41"></script>
 <script>
 (function() {
   var three = true;
@@ -1027,12 +1040,12 @@ renderSVG();
     d.innerHTML = '<svg class="sim-rod" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet"></svg>';
     fr.insertBefore(d, fr.firstChild.nextSibling);
   });
-  function isAlt() { return !(shape.type === 'bait' && shape.joint === 'center'); }
+  function isAlt() { return !(shape.type === 'bait' && shape.joint === 'center' && footOf() === 'double'); }
   function drawAlt() {
     var on = isAlt();
     altFrames().forEach(function(fr, i) {
       var d = fr.querySelector('.rod-alt'); d.hidden = !on; if (!on) return;
-      var v = SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, uid:'a' + i });
+      var v = SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), uid:'a' + i });
       ALT_VIEWS = v;
       var name = i === 0 ? altName : fr.parentNode.dataset.view;
       d.querySelector('svg').setAttribute('viewBox', v[name].join(' '));
@@ -1041,6 +1054,41 @@ renderSVG();
   window.altView = function(name) { altName = name; if (isAlt()) drawAlt(); };
   var _render = window.renderSVG;
   window.renderSVG = function() { _render(); if (isAlt()) drawAlt(); };
+  // ① シリーズ：ガイドのフット（ダブル／シングル）はシリーズで決まる
+  // foot: 'double' | 'single' | null（null＝タイプで自動：ベイト＝ダブル、スピニング＝シングル）
+  var SERIES = [
+    { id:'strix', name:'STRIX EDGE', sub:'イカメタル／ティップラン', foot:null },
+    { id:'gtslj', name:'GTSLJ', sub:'超万能ライトオフショア', foot:null },
+    { id:'gtlj',  name:'GTLJ', sub:'ライトジギング', foot:null },
+    { id:'gtj',   name:'GT J', sub:'ジギング', foot:null },
+    { id:'gts',   name:'GTS', sub:'スロージギング', foot:null },
+    { id:'gtr',   name:'GTR', sub:'タイラバ', foot:null },
+    { id:'gtx',   name:'GTX', sub:'ロックショア', foot:null },
+    { id:'ika',   name:'イカ竿', sub:'船竿', foot:null },
+    { id:'ishidai', name:'VS石鯛', sub:'底物', foot:null },
+    { id:'vskue', name:'VS九絵', sub:'底物', foot:null },
+    { id:'other', name:'その他・未定', sub:'オリジナル／リメイク', foot:null },
+  ];
+  var series = null;
+  function footOf() { var f = series && series.foot; return f || (shape.type === 'spin' ? 'single' : 'double'); }
+  window.simSeries = function() { return series ? series.name : ''; };
+  var grid = document.getElementById('series-grid');
+  grid.innerHTML = SERIES.map(function(x){ return '<button type="button" class="series-btn" data-id="' + x.id + '"><b>' + x.name + '</b><small>' + x.sub + '</small></button>'; }).join('');
+  var cust = document.querySelector('.sim-customizer'); cust.classList.add('series-pending');
+  grid.addEventListener('click', function(e) {
+    var b = e.target.closest('.series-btn'); if (!b) return;
+    series = SERIES.find(function(x){ return x.id === b.dataset.id; });
+    grid.querySelectorAll('.series-btn').forEach(function(x){ x.classList.toggle('on', x === b); });
+    document.getElementById('series-sum').textContent = series.name;
+    document.getElementById('series-chg').textContent = '変更';
+    document.getElementById('series-box').open = false;
+    cust.classList.remove('series-pending');
+    applyShape();
+  });
+  function applyShape() {
+    if (window.rod3d && window.rod3d.setShape) window.rod3d.setShape(shape.type, shape.joint, footOf());
+    drawAlt();
+  }
   function shapeNote() {}
   // モード説明・操作ヒント・竿の形の表示・スマホでパーツ列をプレビュー下に固定
   function modeCap() { document.getElementById('mode-cap').textContent = three ? '回して細部までチェック' : '全体のバランスを確認'; }
@@ -1072,8 +1120,7 @@ renderSVG();
     var b = e.target.closest('.seg button'); if (!b) return;
     var seg = b.parentNode; shape[seg.dataset.k] = b.dataset.v;
     seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
-    if (window.rod3d && window.rod3d.setShape) window.rod3d.setShape(shape.type, shape.joint);
-    drawAlt();
+    applyShape();
     shapeNote();
   });
   document.getElementById('mode-toggle').addEventListener('click', shapeNote);

@@ -104,7 +104,7 @@
     var pos = 0, n = GAPS.length;
     GAPS.forEach(function (gp, i) {
       pos += gp;
-      var x = X(pos), y = Y(pos), t = hw(pos), next = (i + 1 < n ? GAPS[i + 1] : 120) * k, col = tipThread(pos), dbl = !spin && i >= n - DBL;
+      var x = X(pos), y = Y(pos), t = hw(pos), next = (i + 1 < n ? GAPS[i + 1] : 120) * k, col = tipThread(pos), dbl = opt.foot === 'double' ? true : opt.foot === 'single' ? false : (!spin && i >= n - DBL);
       var size = (spin ? 11 + 18 * Math.pow((i + 1) / n, 3) : 10 + 9 * Math.pow((i + 1) / n, 2)) * v;
       var WW = 20 * v;
       if (dbl) {
