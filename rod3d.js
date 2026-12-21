@@ -157,24 +157,25 @@ function buildKue() {
     const D = KUE.sizes[i] / 10, ringR = D / 2, r = kueR(gx), H = D * 1.45, L = D * 2.3, fl = D * 0.55;
     const matName = gx >= KUE.tipStart ? 'tipthread' : 'thread';
     const xr = gx - L / 2, xf = gx + L / 2;
-    wrap(xr + fl / 2, fl + 0.6, matName, -1, 0.05); wrap(xf - fl / 2, fl + 0.6, matName, 1, 0.05);
+    wrap(xr + fl * 0.8, fl * 1.6 + 0.6, matName, -1, 0.05); wrap(xf - fl / 2, fl + 0.6, matName, 1, 0.05);   // HBは後ろの足が長い
     const wire = 0.06 + D * 0.03;
-    // Fuji HB：リングはまっすぐ立ち、前後の足から板状のフレームが山形に支える
-    const tilt = 0, hc = r + H - ringR, cx = gx;
+    // Fuji HB（写真の形）：リングは先側へ大きく傾き、後ろの長い足から帯状のフレームが弧を描いてリングの上側を抱え、
+    // 前の短い足からもう1本がリングの下側を支える
+    const tilt = -0.6, hc = r + H * 0.95 - ringR * Math.cos(tilt), cx = xf - fl - ringR * 0.15;
     const g = new THREE.Group(); g.position.set(cx, hc, 0); g.rotation.z = tilt; body.add(g);
-    const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.4, 12, 48), metal); holder.rotation.y = Math.PI / 2; g.add(holder);
-    const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.6, wire * 1.5, 12, 48), ringInsert); sic.rotation.y = Math.PI / 2; g.add(sic);
+    const holder = new THREE.Mesh(new THREE.TorusGeometry(ringR, wire * 1.7, 12, 48), metal); holder.rotation.y = Math.PI / 2; holder.scale.set(1, 1, 1.6); g.add(holder);
+    const sic = new THREE.Mesh(new THREE.TorusGeometry(ringR - wire * 1.9, wire * 1.5, 12, 48), ringInsert); sic.rotation.y = Math.PI / 2; g.add(sic);
     const onRing = (ang) => new THREE.Vector3(0, -Math.cos(ang) * ringR, Math.sin(ang) * ringR).applyEuler(g.rotation).add(g.position);
-    const plate = (a, b, w) => {   // 板状のフレーム（幅 w、厚み薄め）
-      const d = new THREE.Vector3().subVectors(b, a), len = d.length();
-      const m = add(new THREE.BoxGeometry(wire * 1.1, len, w), metal);
-      m.position.copy(a).addScaledVector(d, 0.5);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    const P = (a) => new THREE.Vector3(0, Math.cos(a) * ringR, 0).applyEuler(g.rotation).add(g.position);   // リング面内、a=0 が上
+    const band = (pts, rad) => {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const m = add(new THREE.TubeGeometry(curve, 24, rad, 8, false), metal); m.scale.z = 1; return m;
     };
-    const bottom = new THREE.Vector3(cx, hc - ringR - wire * 1.2, 0);
-    const fa = new THREE.Vector3(xr + fl, r + 0.05, 0), fb = new THREE.Vector3(xf - fl, r + 0.05, 0);
-    plate(fa, bottom, D * 0.32); plate(fb, bottom, D * 0.32);
-    plate(new THREE.Vector3(cx, hc - ringR * 0.9, 0), bottom, D * 0.22);
+    const rearFoot = new THREE.Vector3(xr + fl * 1.6, r + 0.06, 0), frontFoot = new THREE.Vector3(xf - fl, r + 0.06, 0);
+    // 後ろ脚：足 → 後ろ上へ弧 → リングの上側
+    band([rearFoot, new THREE.Vector3(xr + fl + L * 0.12, r + H * 0.35, 0), new THREE.Vector3(cx - ringR * 1.25, hc + ringR * 0.35, 0), P(0)], wire * 1.1);
+    // 前脚：足 → リングの下側
+    band([frontFoot, new THREE.Vector3(xf - fl - L * 0.05, r + H * 0.18, 0), P(Math.PI)], wire * 1.05);
   });
   // トップガイド
   const tt = add(new THREE.TorusGeometry(0.55, 0.13, 10, 32), metal);

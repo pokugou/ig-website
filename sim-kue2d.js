@@ -42,13 +42,17 @@
       path(box(X(a), y - t, w * k, t * 2), grad(col));
       if (pin && pinSide) { var px = pinSide < 0 ? X(a) + 0.6 : X(a + w) - 2.4; path(box(px, y - t, 1.8, t * 2), grad(c.pinline.hex)); }
     }
-    function guide(y, p, size, r, col) {
-      var D = size / 10, L = D * 2.3, fl = D * 0.55, xr = p - L / 2, xf = p + L / 2;
-      wrap(y, xr, fl + 0.3, r, col, -1); wrap(y, xf - fl - 0.3, fl + 0.3, r, col, 1);
-      var top = y - r * S - D * 1.45 * 4.2, cx = X(p), rb = top + D * 2.1 + 2;   // HB：まっすぐ立つリングを山形の板フレームで支える
-      path('M' + r1(X(xr + fl)) + ' ' + r1(y - r * S) + 'L' + r1(cx - 1.5) + ' ' + r1(rb) + 'L' + r1(cx + 1.5) + ' ' + r1(rb) + 'L' + r1(X(xf - fl)) + ' ' + r1(y - r * S) + 'L' + r1(X(xf - fl) - 4) + ' ' + r1(y - r * S) + 'L' + r1(cx) + ' ' + r1(rb + 5) + 'L' + r1(X(xr + fl) + 4) + ' ' + r1(y - r * S) + 'z', '#3a3a3a');
-      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 0.7 + 1.5) + '" ry="' + r1(D * 2.1 + 2) + '" fill="none" stroke="#2b2b2b" stroke-width="2.6"/>';
-      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 0.7) + '" ry="' + r1(D * 2.1) + '" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/>';
+    function guide(y, p, size, r, col) {   // Fuji HB：後ろの長い足から弧を描くフレームが、先へ傾いたリングを抱える
+      var D = size / 10, L = D * 2.3, fr = D * 0.8, ff = D * 0.5, xr = p - L / 2, xf = p + L / 2;
+      wrap(y, xr, fr + 0.3, r, col, -1); wrap(y, xf - ff - 0.3, ff + 0.3, r, col, 1);
+      var by = y - r * S - 1, Hh = D * 6.2, a = 0.6, R = D * 2.3 + 2;
+      var cx = X(xf - ff) - 1, cy = by - Hh * 0.55;
+      var tx = cx + Math.sin(a) * R, ty = cy - Math.cos(a) * R, bx = cx - Math.sin(a) * R, bY = cy + Math.cos(a) * R;
+      var rx0 = X(xr + fr);
+      h += '<path d="M' + r1(rx0) + ' ' + r1(by) + 'C' + r1(rx0 + (cx - rx0) * 0.2) + ' ' + r1(by - Hh * 0.7) + ' ' + r1(cx - R * 1.4) + ' ' + r1(ty - R * 0.4) + ' ' + r1(tx) + ' ' + r1(ty) + '" fill="none" stroke="#2f2f2f" stroke-width="2.8" stroke-linecap="round"/>';
+      h += '<path d="M' + r1(X(xf - ff)) + ' ' + r1(by) + 'Q' + r1(X(xf - ff) - 2) + ' ' + r1(by - Hh * 0.2) + ' ' + r1(bx) + ' ' + r1(bY) + '" fill="none" stroke="#2f2f2f" stroke-width="2.6" stroke-linecap="round"/>';
+      line(tx, ty, bx, bY, '#2b2b2b', 4.2);
+      line(tx - 0.8, ty + 1.5, bx - 0.8, bY - 1.5, 'rgba(255,255,255,.45)', 1);
     }
 
     PIECES.forEach(function (pc, i) {
