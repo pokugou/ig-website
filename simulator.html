@@ -1129,7 +1129,7 @@ renderSVG();
     { id:'gtr',   name:'GTR', sub:'タイラバ', foot:null, joint:'one' },
     { id:'gtx',   name:'GTX', sub:'ロックショア', foot:null, joint:'center' },
     { id:'ishidai', name:'VS石鯛', sub:'底物', foot:null, joint:'four' },
-    { id:'vskue', name:'VS九絵', sub:'底物', foot:null, joint:'four' },
+    { id:'vskue', name:'VS九絵', sub:'底物', foot:null, joint:'four', type:'bait' },
     { id:'other', name:'その他・未定', sub:'オリジナル／リメイク', foot:null },
   ];
   var series = null;
@@ -1154,6 +1154,10 @@ renderSVG();
     // 継ぎ方がシリーズで決まっているものは、それに合わせて固定
     var jseg = document.querySelector('.seg[data-k=joint]');
     jseg.querySelectorAll('button').forEach(function(x){ x.disabled = !!series.joint && x.dataset.v !== series.joint; });
+    // ベイト専用・スピニング専用のシリーズは種類も固定
+    var tseg = document.querySelector('.seg[data-k=type]');
+    tseg.querySelectorAll('button').forEach(function(x){ x.disabled = !!series.type && x.dataset.v !== series.type; });
+    if (series.type) { shape.type = series.type; tseg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.v === series.type); }); }
     if (series.joint) { shape.joint = series.joint; jseg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.v === series.joint); }); shapeSum(); }
     applyShape();
   });
