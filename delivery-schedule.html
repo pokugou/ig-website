@@ -67,13 +67,13 @@
   .add-row button:hover { border-color: var(--ink); color: var(--ink); border-style: solid; }
 
   @media screen and (max-width: 800px) {
-    body { padding: 1rem 0.4rem 3rem; }
-    .sheet { padding: 1.2rem 0.7rem 1.4rem; }
-    .t-head h1 input { font-size: 1.5rem; }
-    table.dl th { font-size: 0.78rem; padding: 0.5rem 0.1rem; }
-    table.dl td textarea { font-size: 0.82rem; padding: 0.4rem 0.15rem; }
-    .ctl-cell .box { left: 2px; }
-    .sheet { padding-right: 2.9rem; padding-left: 1.9rem; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.4rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 0.7rem 1.4rem; }
+    :where(body:not(.pdf-capture)) .t-head h1 input { font-size: 1.5rem; }
+    :where(body:not(.pdf-capture)) table.dl th { font-size: 0.78rem; padding: 0.5rem 0.1rem; }
+    :where(body:not(.pdf-capture)) table.dl td textarea { font-size: 0.82rem; padding: 0.4rem 0.15rem; }
+    :where(body:not(.pdf-capture)) .ctl-cell .box { left: 2px; }
+    :where(body:not(.pdf-capture)) .sheet { padding-right: 2.9rem; padding-left: 1.9rem; }
   }
 
   .pdf-capture .toolbar, .pdf-capture .link-bar, .pdf-capture .hint, .pdf-capture .editing-badge, .pdf-capture .add-row, .pdf-capture .ctl-cell, .pdf-capture .sel-cell, .pdf-capture .sel-bar { display: none !important; }
@@ -157,6 +157,7 @@
   var fitCanvas = document.createElement('canvas').getContext('2d');
   function fitText(ta) {
     ta.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     if (!ta.value || ta.value.indexOf('\n') !== -1) return;
     var cs = getComputedStyle(ta);
     var base = parseFloat(cs.fontSize);
@@ -456,7 +457,7 @@
   }
 
   async function renderPageCanvases() {
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); rowsEl.querySelectorAll('textarea').forEach(grow); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     var swaps = swapFields();
     var wrappers = [], fit = null;
     try {

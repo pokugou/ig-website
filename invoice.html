@@ -136,13 +136,13 @@
   .memo textarea { min-height: 3.6rem; font-size: 0.8rem; line-height: 1.65; resize: vertical; }
 
   @media screen and (max-width: 680px) {
-    body { padding: 1rem 0.5rem 3rem; }
-    .sheet { padding: 1.3rem 0.9rem 1.5rem; }
-    .top, .parties, .bottom { grid-template-columns: 1fr; gap: 1.2rem; }
-    .side { order: -1; }
-    .amount .main .v { font-size: 1.45rem; }
-    .carry { font-size: 0.8rem; }
-    .carry th { font-size: 0.58rem; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.5rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.3rem 0.9rem 1.5rem; }
+    :where(body:not(.pdf-capture)) .top, :where(body:not(.pdf-capture)) .parties, :where(body:not(.pdf-capture)) .bottom { grid-template-columns: 1fr; gap: 1.2rem; }
+    :where(body:not(.pdf-capture)) .side { order: -1; }
+    :where(body:not(.pdf-capture)) .amount .main .v { font-size: 1.45rem; }
+    :where(body:not(.pdf-capture)) .carry { font-size: 0.8rem; }
+    :where(body:not(.pdf-capture)) .carry th { font-size: 0.58rem; }
   }
 
   /* PDF書き出し時 */
@@ -363,6 +363,7 @@
   function fitOneLine(el) {
     if (!el || el.tagName !== 'INPUT' || el.type !== 'text' || !el.closest('.sheet')) return;
     el.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     var cs = getComputedStyle(el);
     var base = parseFloat(cs.fontSize);
     var avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
@@ -862,7 +863,7 @@
     var previewWindow = window.pdfMobile ? null : window.open('', '_blank');
     try { if (previewWindow) { previewWindow.document.write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + fileName() + '</title><p style="font:16px sans-serif;padding:2rem">PDFを作成中です…数秒お待ちください</p>'); previewWindow.document.close(); } } catch (e) {}
     $('memo-box').classList.toggle('empty', !$('f-notes').value.trim());
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     var swaps = swapFields();
     var fillers = addFillerRows();
     try {
@@ -885,7 +886,7 @@
     } finally {
       fillers.forEach(function (tr) { tr.remove(); });
       swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
-      document.body.classList.remove('pdf-capture');
+      document.body.classList.remove('pdf-capture'); fitAll();
       btn.disabled = false;
       btn.textContent = originalLabel;
     }
@@ -914,7 +915,7 @@
   // 一覧ページの「PDF保存」用：読み込んだ書類をこのページで描いて画像にする（編集画面で保存したPDFと同じ見た目）
   window.captureForBulk = async function () {
     $('memo-box').classList.toggle('empty', !$('f-notes').value.trim());
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     var swaps = swapFields();
     var fillers = addFillerRows();
     try {
@@ -922,7 +923,7 @@
     } finally {
       fillers.forEach(function (tr) { tr.remove(); });
       swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
-      document.body.classList.remove('pdf-capture');
+      document.body.classList.remove('pdf-capture'); fitAll();
     }
   };
 

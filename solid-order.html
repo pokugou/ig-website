@@ -71,13 +71,13 @@
   .notes textarea { font-size: 0.85rem; line-height: 1.7; min-height: 3rem; resize: vertical; }
 
   @media screen and (max-width: 800px) {
-    body { padding: 1rem 0.5rem 3rem; }
-    .sheet { padding: 1.1rem 0.7rem 1.3rem; }
-    .head { grid-template-columns: 1fr; }
-    .head .title input { font-size: 1.5rem; }
-    .ctl label input { width: 4.4rem; }
-    .ctl label.wide input { width: 6.5rem; }
-    .foot { grid-template-columns: 1fr; gap: 0.4rem; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.5rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.1rem 0.7rem 1.3rem; }
+    :where(body:not(.pdf-capture)) .head { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .head .title input { font-size: 1.5rem; }
+    :where(body:not(.pdf-capture)) .ctl label input { width: 4.4rem; }
+    :where(body:not(.pdf-capture)) .ctl label.wide input { width: 6.5rem; }
+    :where(body:not(.pdf-capture)) .foot { grid-template-columns: 1fr; gap: 0.4rem; }
   }
 
   .pdf-capture .toolbar, .pdf-capture .hint { visibility: hidden; }

@@ -84,9 +84,9 @@
   .add-row button:hover { border-color: var(--ink); color: var(--ink); border-style: solid; }
 
   @media screen and (max-width: 640px) {
-    .sheet { padding: 1.2rem 0.8rem 1.6rem; }
-    table.guides td input { padding: 0.55rem 0.4rem; font-size: 1rem; }
-    table.guides td.pos { width: 8.5rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 0.8rem 1.6rem; }
+    :where(body:not(.pdf-capture)) table.guides td input { padding: 0.55rem 0.4rem; font-size: 1rem; }
+    :where(body:not(.pdf-capture)) table.guides td.pos { width: 8.5rem; }
   }
 
   .pdf-capture .mode-bar { display: none; }

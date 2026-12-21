@@ -70,9 +70,9 @@
   .add-page-bar button:hover { border-color: var(--ink); color: var(--ink); border-style: solid; }
 
   @media screen and (max-width: 700px) {
-    .page { grid-template-columns: 1fr; }
-    .page::before, .page::after, .cut-mark { display: none; }
-    .card-table { grid-template-columns: 32% 1fr; }
+    :where(body:not(.pdf-capture)) .page { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .page::before, :where(body:not(.pdf-capture)) .page::after, :where(body:not(.pdf-capture)) .cut-mark { display: none; }
+    :where(body:not(.pdf-capture)) .card-table { grid-template-columns: 32% 1fr; }
   }
 
   @media print {

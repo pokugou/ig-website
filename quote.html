@@ -79,12 +79,12 @@
   .footer .company { font-size: 0.9rem; font-weight: 700; color: var(--ink); letter-spacing: 0.04em; }
 
   @media screen and (max-width: 640px) {
-    body { padding: 1rem 0.6rem 3rem; }
-    .sheet { padding: 1.4rem 1.1rem 1.8rem; }
-    .top-grid { grid-template-columns: 1fr; }
-    .spec-row { grid-template-columns: 1fr; gap: 0.2rem; }
-    .spec-row .thread-pair { grid-template-columns: 1fr; }
-    .price-table th.del-col, .price-table td.del-col { width: 28px; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.6rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.4rem 1.1rem 1.8rem; }
+    :where(body:not(.pdf-capture)) .top-grid { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .spec-row { grid-template-columns: 1fr; gap: 0.2rem; }
+    :where(body:not(.pdf-capture)) .spec-row .thread-pair { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .price-table th.del-col, :where(body:not(.pdf-capture)) .price-table td.del-col { width: 28px; }
   }
 
   .pdf-capture .sheet { width: 520px; max-width: none; margin: 0; border: none; padding: 0.7rem 0.9rem 0.8rem; }

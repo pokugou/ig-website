@@ -85,16 +85,16 @@
   .memo textarea { font-size: 0.85rem; line-height: 1.7; min-height: 11rem; resize: vertical; }
 
   @media screen and (max-width: 800px) {
-    body { padding: 1rem 0.5rem 3rem; }
-    .sheet { padding: 1.2rem 0.8rem 1.4rem; }
-    .top { grid-template-columns: 1fr; gap: 1.2rem; }
-    .side { order: -1; }
-    .seal { top: 7.6rem; }
-    .field.half { width: 100%; }
-    table.items .c-price { width: 6.2rem; }
-    table.items .c-qty { width: 4.6rem; }
-    table.items .c-note { width: 6rem; }
-    .title-bar { letter-spacing: 0.5em; padding-left: 0.5em; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.5rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 0.8rem 1.4rem; }
+    :where(body:not(.pdf-capture)) .top { grid-template-columns: 1fr; gap: 1.2rem; }
+    :where(body:not(.pdf-capture)) .side { order: -1; }
+    :where(body:not(.pdf-capture)) .seal { top: 7.6rem; }
+    :where(body:not(.pdf-capture)) .field.half { width: 100%; }
+    :where(body:not(.pdf-capture)) table.items .c-price { width: 6.2rem; }
+    :where(body:not(.pdf-capture)) table.items .c-qty { width: 4.6rem; }
+    :where(body:not(.pdf-capture)) table.items .c-note { width: 6rem; }
+    :where(body:not(.pdf-capture)) .title-bar { letter-spacing: 0.5em; padding-left: 0.5em; }
 
     /* スマホで入力するときは文字を大きく、内訳は1行ずつカードのように縦に並べる（PDFはいつもの表のまま） */
     body:not(.pdf-capture) .greet textarea { font-size: 15px; height: 9.5rem; }
@@ -105,7 +105,7 @@
     body:not(.pdf-capture) .memo-title { font-size: 15px; }
     body:not(.pdf-capture) .memo textarea { font-size: 16px; }
     body:not(.pdf-capture) .items-wrap { overflow: visible; }
-    body:not(.pdf-capture) table.items, body:not(.pdf-capture) table.items tbody { display: block; }
+    body:not(.pdf-capture) table.items,  body:not(.pdf-capture) table.items tbody { display: block; }
     body:not(.pdf-capture) table.items thead { display: none; }
     body:not(.pdf-capture) table.items tbody tr { display: grid; grid-template-columns: 2rem 1fr 1fr 2.4rem; border: 1px solid var(--ink); margin-bottom: 0.5rem; }
     body:not(.pdf-capture) table.items td { width: auto !important; border: none; border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); }
@@ -115,13 +115,13 @@
     body:not(.pdf-capture) table.items td.c-qty { grid-column: 3; grid-row: 2; }
     body:not(.pdf-capture) table.items td.c-note { grid-column: 2 / 4; grid-row: 3; }
     body:not(.pdf-capture) table.items td.c-del { grid-column: 4; grid-row: 1 / 4; width: auto; display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--line2) !important; }
-    body:not(.pdf-capture) table.items td.c-name::before, body:not(.pdf-capture) table.items td.c-price::before, body:not(.pdf-capture) table.items td.c-qty::before, body:not(.pdf-capture) table.items td.c-note::before { display: block; font-size: 11px; color: var(--sub); padding: 0.2rem 0.5rem 0; line-height: 1.2; }
+    body:not(.pdf-capture) table.items td.c-name::before,  body:not(.pdf-capture) table.items td.c-price::before,  body:not(.pdf-capture) table.items td.c-qty::before,  body:not(.pdf-capture) table.items td.c-note::before { display: block; font-size: 11px; color: var(--sub); padding: 0.2rem 0.5rem 0; line-height: 1.2; }
     body:not(.pdf-capture) table.items td.c-name::before { content: '内容'; }
     body:not(.pdf-capture) table.items td.c-price::before { content: '税抜単価'; }
     body:not(.pdf-capture) table.items td.c-qty::before { content: '発注単位'; }
     body:not(.pdf-capture) table.items td.c-note::before { content: '備考'; }
     body:not(.pdf-capture) table.items td input { font-size: 16px; padding: 0.15rem 0.5rem 0.35rem; }
-    body:not(.pdf-capture) table.items td.c-name input, body:not(.pdf-capture) table.items td.c-qty input, body:not(.pdf-capture) table.items td.c-price input { text-align: left; }
+    body:not(.pdf-capture) table.items td.c-name input,  body:not(.pdf-capture) table.items td.c-qty input,  body:not(.pdf-capture) table.items td.c-price input { text-align: left; }
     body:not(.pdf-capture) .del-row-btn { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
   }
 
@@ -236,6 +236,7 @@
   function fitOneLine(el) {
     if (!el || el.tagName !== 'INPUT' || el.type !== 'text' || !el.closest('.sheet')) return;
     el.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     var cs = getComputedStyle(el);
     var base = parseFloat(cs.fontSize);
     var avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
@@ -417,7 +418,7 @@
 
   // 一覧の「PDF保存」用：保存済みの御見積書をこのページで描く
   window.captureForBulk = async function () {
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     markSpareRows();
     var sw = swapFields();
     try {
@@ -425,7 +426,7 @@
     } finally {
       sw.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
       clearSpareRows();
-      document.body.classList.remove('pdf-capture');
+      document.body.classList.remove('pdf-capture'); fitAll();
     }
   };
 
@@ -436,7 +437,7 @@
     btn.disabled = true; btn.textContent = '作成中…';
     var win = window.pdfMobile ? null : window.open('', '_blank');
     try { if (win) { win.document.write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:2rem">PDFを作成中です…数秒お待ちください</p>'); win.document.close(); } } catch (e) {}
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     markSpareRows();
     var swaps = swapFields();
     var undone = false;
@@ -444,7 +445,7 @@
       if (undone) return; undone = true;
       swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
       clearSpareRows();
-      document.body.classList.remove('pdf-capture');
+      document.body.classList.remove('pdf-capture'); fitAll();
     }
     try {
       var canvas = await html2canvas($('sheet'), { scale: 2, backgroundColor: '#ffffff', windowWidth: 1200 });

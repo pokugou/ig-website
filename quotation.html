@@ -97,12 +97,12 @@
   .memo textarea { min-height: 4.6rem; font-size: 0.8rem; line-height: 1.65; resize: vertical; }
 
   @media screen and (max-width: 680px) {
-    body { padding: 1rem 0.5rem 3rem; }
-    .sheet { padding: 1.3rem 0.9rem 1.5rem; }
-    .top, .parties, .bottom { grid-template-columns: 1fr; gap: 1.2rem; }
-    .side { order: -1; }
-    .terms { grid-template-columns: 1fr; }
-    .terms > div { border-right: none; border-bottom: 1px solid var(--line2); }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.5rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.3rem 0.9rem 1.5rem; }
+    :where(body:not(.pdf-capture)) .top, :where(body:not(.pdf-capture)) .parties, :where(body:not(.pdf-capture)) .bottom { grid-template-columns: 1fr; gap: 1.2rem; }
+    :where(body:not(.pdf-capture)) .side { order: -1; }
+    :where(body:not(.pdf-capture)) .terms { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .terms > div { border-right: none; border-bottom: 1px solid var(--line2); }
   }
 
   .pdf-capture .toolbar, .pdf-capture .options { visibility: hidden; }

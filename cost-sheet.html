@@ -177,6 +177,7 @@
   function fitOneLine(e) {
     if (!e || e.tagName !== 'INPUT' || e.type !== 'text' || !e.closest('.sheet')) return;
     e.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     if (e === document.activeElement) return;   // 入力中の欄は縮めない（打ち終わってから収める）
     var cs = getComputedStyle(e), base = parseFloat(cs.fontSize);
     var avail = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;

@@ -103,8 +103,8 @@
   #f-img { display: none; }
 
   @media screen and (max-width: 640px) {
-    .sheet { padding: 1.2rem 0.8rem 1.6rem; }
-    .adds { grid-template-columns: repeat(2, 1fr); }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 0.8rem 1.6rem; }
+    :where(body:not(.pdf-capture)) .adds { grid-template-columns: repeat(2, 1fr); }
   }
 
   .pdf-capture .sheet { width: 794px; max-width: none; border: none; min-height: 0; }
@@ -466,6 +466,7 @@
   var fitCtx = document.createElement('canvas').getContext('2d');
   function fitCell(ta) {
     ta.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     var cs = getComputedStyle(ta), base = parseFloat(cs.fontSize);
     var avail = ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (!ta.value || avail <= 0) return;

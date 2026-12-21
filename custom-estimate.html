@@ -98,15 +98,15 @@
   .notes textarea { font-size: 0.8rem; line-height: 1.7; min-height: 2.2rem; }
 
   @media screen and (max-width: 800px) {
-    body { padding: 1rem 0.5rem 3rem; }
-    .sheet { padding: 1.2rem 0.8rem 1.4rem; }
-    .doc-head h1 { font-size: 1.4rem; letter-spacing: 0.12em; }
-    .top { grid-template-columns: 1fr; gap: 1rem; }
-    .grand-box .v { font-size: 1.4rem; }
-    .items-wrap { overflow-x: auto; }
-    table.items { min-width: 600px; }
-    .totals { width: auto; margin-right: 0; }
-    .add-row-btn { width: 100%; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.5rem 3rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 0.8rem 1.4rem; }
+    :where(body:not(.pdf-capture)) .doc-head h1 { font-size: 1.4rem; letter-spacing: 0.12em; }
+    :where(body:not(.pdf-capture)) .top { grid-template-columns: 1fr; gap: 1rem; }
+    :where(body:not(.pdf-capture)) .grand-box .v { font-size: 1.4rem; }
+    :where(body:not(.pdf-capture)) .items-wrap { overflow-x: auto; }
+    :where(body:not(.pdf-capture)) table.items { min-width: 600px; }
+    :where(body:not(.pdf-capture)) .totals { width: auto; margin-right: 0; }
+    :where(body:not(.pdf-capture)) .add-row-btn { width: 100%; }
   }
 
   .pdf-capture .toolbar, .pdf-capture .options { visibility: hidden; }
@@ -227,6 +227,7 @@
   function fitOneLine(el) {
     if (!el || el.tagName !== 'INPUT' || el.type !== 'text' || !el.closest('.sheet')) return;
     el.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     var cs = getComputedStyle(el), base = parseFloat(cs.fontSize);
     var avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
     if (!el.value || avail <= 0) return;
@@ -394,7 +395,7 @@
   }
   // 内容のない行は、最後の入力行の次の1行だけ残して省く
   function prepCapture() {
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     var trs = Array.prototype.slice.call(rowsBody.querySelectorAll('tr')), last = -1;
     trs.forEach(function (tr, i) { if (['f-name', 'f-qty', 'f-price'].some(function (c) { return tr.querySelector('.' + c).value.trim(); })) last = i; });
     trs.forEach(function (tr, i) { if (i > last + 1) tr.classList.add('spare'); });

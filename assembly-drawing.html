@@ -122,19 +122,19 @@
   .add-sheet-bar button:hover { border-color: var(--ink); color: var(--ink); border-style: solid; }
 
   @media screen and (max-width: 860px) {
-    body { padding: 1rem 0.6rem 3rem; }
-    .toolbar { flex-wrap: wrap; }
-    .toolbar-right { flex: 1; }
-    .toolbar button { flex: 1; padding: 0.6rem 0.8rem; font-size: 0.78rem; }
-    .sheet { padding: 1.2rem 1rem 1.6rem; }
-    .title-block { grid-template-columns: 1fr; }
-    .main-grid { grid-template-columns: 1fr; }
-    .header-info-grid { grid-template-columns: 1fr 1fr; }
-    .pt-row { grid-template-columns: 2em 1fr 1fr 2em 1fr 1.4em; }
-    .row { grid-template-columns: 8em 1fr; }
+    body:where(:not(.pdf-capture)) { padding: 1rem 0.6rem 3rem; }
+    :where(body:not(.pdf-capture)) .toolbar { flex-wrap: wrap; }
+    :where(body:not(.pdf-capture)) .toolbar-right { flex: 1; }
+    :where(body:not(.pdf-capture)) .toolbar button { flex: 1; padding: 0.6rem 0.8rem; font-size: 0.78rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 1rem 1.6rem; }
+    :where(body:not(.pdf-capture)) .title-block { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .main-grid { grid-template-columns: 1fr; }
+    :where(body:not(.pdf-capture)) .header-info-grid { grid-template-columns: 1fr 1fr; }
+    :where(body:not(.pdf-capture)) .pt-row { grid-template-columns: 2em 1fr 1fr 2em 1fr 1.4em; }
+    :where(body:not(.pdf-capture)) .row { grid-template-columns: 8em 1fr; }
     body:not(.pdf-capture) .rod-svg { width: 860px; }
-    .rod-set .fs { grid-template-columns: 1fr 1fr; }
-    .rod-set .wide { grid-column: 1 / -1; }
+    :where(body:not(.pdf-capture)) .rod-set .fs { grid-template-columns: 1fr 1fr; }
+    :where(body:not(.pdf-capture)) .rod-set .wide { grid-column: 1 / -1; }
   }
 
   @media print {

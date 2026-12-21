@@ -90,13 +90,35 @@
   .add-row button:hover { border-color: var(--ink); color: var(--ink); border-style: solid; }
 
   @media screen and (max-width: 640px) {
-    .sheet { padding: 1.3rem 0.9rem 1.5rem; }
-    .doc-head { flex-direction: column; align-items: stretch; }
-    .meta { grid-template-columns: auto 1fr; }
-    .head { grid-template-columns: 1fr; gap: 1.2rem; }
-    .items-wrap { overflow-x: auto; }
-    table.items { min-width: 600px; }
-    table.items td input { padding: 0.35rem 0.25rem; font-size: 0.85rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding: 1.3rem 0.9rem 1.5rem; }
+    :where(body:not(.pdf-capture)) .doc-head { flex-direction: column; align-items: stretch; }
+    :where(body:not(.pdf-capture)) .meta { grid-template-columns: auto 1fr; }
+    :where(body:not(.pdf-capture)) .head { grid-template-columns: 1fr; gap: 1.2rem; }
+    :where(body:not(.pdf-capture)) .items-wrap { overflow-x: auto; }
+    :where(body:not(.pdf-capture)) table.items { min-width: 600px; }
+    :where(body:not(.pdf-capture)) table.items td input { padding: 0.35rem 0.25rem; font-size: 0.85rem; }
+
+    /* スマホでは品目を1行ずつカードのように縦に並べ、品名をいっぱいの幅で大きく入力できるように（PDFはいつもの表のまま） */
+    body:not(.pdf-capture) table.items { min-width: 0; }
+    body:not(.pdf-capture) table.items, body:not(.pdf-capture) table.items tbody { display: block; }
+    body:not(.pdf-capture) table.items thead { display: none; }
+    body:not(.pdf-capture) table.items tbody tr { display: grid; grid-template-columns: 2.2rem 1fr 1fr 1fr; border: 1px solid var(--line); margin-bottom: 0.5rem; background: #fff; }
+    body:not(.pdf-capture) table.items td { width: auto !important; height: auto; border-bottom: none; border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); background: #fff !important; }
+    body:not(.pdf-capture) table.items td.no { grid-column: 1; grid-row: 1 / 5; border: none; background: var(--zebra) !important; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    body:not(.pdf-capture) table.items td.name { grid-column: 2 / 5; grid-row: 1; border-top: none; }
+    body:not(.pdf-capture) table.items td.qty { grid-column: 2; grid-row: 2; }
+    body:not(.pdf-capture) table.items td.price { grid-column: 3; grid-row: 2; }
+    body:not(.pdf-capture) table.items td.jan { grid-column: 4; grid-row: 2; }
+    body:not(.pdf-capture) table.items td.due { grid-column: 2 / 5; grid-row: 3; }
+    body:not(.pdf-capture) table.items td.ctl { grid-column: 2 / 5; grid-row: 4; text-align: right; padding: 0.25rem 0.4rem; }
+    body:not(.pdf-capture) table.items td.name::before, body:not(.pdf-capture) table.items td.qty::before, body:not(.pdf-capture) table.items td.price::before, body:not(.pdf-capture) table.items td.jan::before, body:not(.pdf-capture) table.items td.due::before { display: block; font-size: 11px; color: var(--sub); padding: 0.25rem 0.5rem 0; line-height: 1.2; }
+    body:not(.pdf-capture) table.items td.name::before { content: '品名'; }
+    body:not(.pdf-capture) table.items td.qty::before { content: '実質数量'; }
+    body:not(.pdf-capture) table.items td.price::before { content: '単価'; }
+    body:not(.pdf-capture) table.items td.jan::before { content: 'JAN下6桁'; }
+    body:not(.pdf-capture) table.items td.due::before { content: '希望納期'; }
+    body:not(.pdf-capture) table.items td input { font-size: 16px; padding: 0.15rem 0.5rem 0.4rem; text-align: left !important; }
+    body:not(.pdf-capture) table.items td.qty input { font-weight: 900; }
   }
 
   .pdf-capture .sheet { width: 794px; max-width: none; border: none; }
@@ -399,6 +421,7 @@
   function fitOneLine(el) {
     if (el.tagName !== 'INPUT' || el.type !== 'text' || !el.closest('.sheet')) return;
     el.style.fontSize = '';
+    if (window.matchMedia('(max-width: 800px)').matches && !document.body.classList.contains('pdf-capture')) return;   // スマホの画面では縮めない（PDFを作るときだけ、PCと同じ幅で測って縮める）
     var cs = getComputedStyle(el);
     var base = parseFloat(cs.fontSize);
     var avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
@@ -550,13 +573,13 @@
 
   // Used by the saved list to build a combined PDF (draws this page for the loaded record).
   window.captureForBulk = async function () {
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     var sw = swapFields();
     try {
       return await captureSheetPages();
     } finally {
       sw.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
-      document.body.classList.remove('pdf-capture');
+      document.body.classList.remove('pdf-capture'); fitAll();
     }
   };
 
@@ -567,7 +590,7 @@
     btn.disabled = true; btn.textContent = '作成中…';
     var win = window.pdfMobile ? null : window.open('', '_blank');
     try { if (win) { win.document.write('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:2rem">PDFを作成中です…数秒お待ちください</p>'); win.document.close(); } } catch (e) {}
-    document.body.classList.add('pdf-capture');
+    document.body.classList.add('pdf-capture'); fitAll(); // PDFの幅で文字の大きさを測り直す（スマホの狭い画面で縮めた大きさをPDFに持ち込まない）
     var swaps = swapFields();
     try {
       var pages = await captureSheetPages();
@@ -591,7 +614,7 @@
       alert('PDFの作成に失敗しました。もう一度お試しください。');
     } finally {
       swaps.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
-      document.body.classList.remove('pdf-capture');
+      document.body.classList.remove('pdf-capture'); fitAll();
       btn.disabled = false; btn.textContent = label;
     }
   });
