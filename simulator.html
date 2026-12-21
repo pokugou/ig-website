@@ -1065,8 +1065,8 @@ renderSVG();
 } }
 </script>
 <script src="sim-rod2d.js?v=8"></script>
-<script src="sim-kue2d.js?v=3"></script>
-<script type="module" src="rod3d.js?v=54"></script>
+<script src="sim-kue2d.js?v=4"></script>
+<script type="module" src="rod3d.js?v=55"></script>
 <script>
 (function() {
   var three = true;
@@ -1103,12 +1103,12 @@ renderSVG();
     d.innerHTML = '<svg class="sim-rod" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet"></svg>';
     fr.insertBefore(d, fr.firstChild.nextSibling);
   });
-  function isAlt() { return (series && series.id === 'vskue') || !(shape.type === 'bait' && shape.joint === 'center' && footOf() === 'double'); }
+  function isAlt() { return (series && (series.id === 'vskue' || series.id === 'ishidai')) || !(shape.type === 'bait' && shape.joint === 'center' && footOf() === 'double'); }
   function drawAlt() {
     var on = isAlt();
     altFrames().forEach(function(fr, i) {
       var d = fr.querySelector('.rod-alt'); d.hidden = !on; if (!on) return;
-      var v = (series && series.id === 'vskue') ? SimKue.render(d.querySelector('svg'), state, { uid:'a' + i }) : SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), style:(series && (series.id === 'gtlj' || series.id === 'gtslj')) ? 'lj' : '', uid:'a' + i });
+      var v = (series && (series.id === 'vskue' || series.id === 'ishidai')) ? SimKue.render(d.querySelector('svg'), state, { uid:'a' + i, model: series.id }) : SimRod.render(d.querySelector('svg'), state, { type:shape.type, joint:shape.joint, foot:footOf(), style:(series && (series.id === 'gtlj' || series.id === 'gtslj')) ? 'lj' : '', uid:'a' + i });
       ALT_VIEWS = v;
       var name = i === 0 ? altName : fr.parentNode.dataset.view;
       d.querySelector('svg').setAttribute('viewBox', v[name].join(' '));
@@ -1128,7 +1128,7 @@ renderSVG();
     { id:'gts',   name:'GTS', sub:'スロージギング', foot:null, joint:'one' },
     { id:'gtr',   name:'GTR', sub:'タイラバ', foot:null, joint:'one' },
     { id:'gtx',   name:'GTX', sub:'ロックショア', foot:null, joint:'center' },
-    { id:'ishidai', name:'VS石鯛', sub:'底物', foot:null, joint:'four' },
+    { id:'ishidai', name:'VS石鯛', sub:'底物', foot:null, joint:'four', type:'bait' },
     { id:'vskue', name:'VS九絵', sub:'底物', foot:null, joint:'four', type:'bait' },
     { id:'other', name:'その他・未定', sub:'オリジナル／リメイク', foot:null },
   ];

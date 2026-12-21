@@ -14,8 +14,16 @@
     { r0: 0.60, r1: 0.30, guides: [[15, 12], [40, 10], [64, 10], [88, 10], [108, 8]], top: true },
   ];
 
+  // VS石鯛：#1 が長いバット（黒いジンバル・前後とも長いEVA）、上のピースの口は黒いスリーブ
+  var PIECES_ISHI = [
+    { len: 142, r0: 1.40, r1: 1.10, guides: [[128, 25]], handle: true, spigot: true },
+    { len: 130, r0: 1.10, r1: 0.83, guides: [[44, 22], [80, 20], [116, 18]], spigot: true },
+    { len: 128, r0: 0.83, r1: 0.56, guides: [[40, 16], [68, 14], [94, 12]], spigot: true },
+    { len: 130, r0: 0.56, r1: 0.28, guides: [[18, 12], [46, 10], [72, 10], [94, 8], [112, 8]], top: true },
+  ];
   function render(svg, state, opt) {
     opt = opt || {};
+    var ishi = opt.model === 'ishidai';
     var uid = opt.uid || 'k', defs = '', h = '', gid = 0, cache = {};
     function grad(hex, flat) {
       var key = hex + (flat ? 'f' : ''); if (cache[key]) return cache[key];
@@ -29,7 +37,7 @@
     function box(x, y, w, hh) { return 'M' + r1(x) + ' ' + r1(y) + 'h' + r1(w) + 'v' + r1(hh) + 'h' + r1(-w) + 'z'; }
 
     var c = state, pin = c.pinline && c.pinline.id !== 'none';
-    var X0 = 40, k = (W - 80) / PL, S = 6.2;    // S：太さの強調（細いと色が見えないので）
+    var X0 = 40, k = (W - 80) / (ishi ? 142 : PL), S = 6.2;    // S：太さの強調（細いと色が見えないので）
     var ROWS = [70, 160, 250, 340];
     var SV = '#c9ccd1', BLACK = '#1b1b1b';
     var X = function (p) { return X0 + p * k; };
@@ -41,6 +49,13 @@
       var t = r * S + 1.6;
       path(box(X(a), y - t, w * k, t * 2), grad(col));
       if (pin && pinSide) { var px = pinSide < 0 ? X(a) + 0.6 : X(a + w) - 2.4; path(box(px, y - t, 1.8, t * 2), grad(c.pinline.hex)); }
+    }
+    function guideDbl(y, p, size, r, col) {   // 普通のダブルフット：まっすぐ近く立つリングを前後の足から支える
+      var D = size / 10, L = D * 2.2, fl = D * 0.55, xr = p - L / 2, xf = p + L / 2;
+      wrap(y, xr, fl + 0.3, r, col, -1); wrap(y, xf - fl - 0.3, fl + 0.3, r, col, 1);
+      var by = y - r * S - 1, top = by - D * 6, cx = X(xf - fl) - 2, R = D * 2.1 + 2;
+      line(X(xr + fl), by, cx - 1, top + R * 1.6, '#2b2b2b', 2.2); line(X(xf - fl), by, cx + 1, top + R * 1.7, '#2b2b2b', 2.2);
+      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 0.8 + 1.5) + '" ry="' + r1(R) + '" fill="none" stroke="#2b2b2b" stroke-width="2.6" transform="rotate(14 ' + r1(cx) + ' ' + r1(top) + ')"/>';
     }
     function guide(y, p, size, r, col) {   // Fuji HB：後ろの長い足から弧を描くフレームが、先へ傾いたリングを抱える
       var D = size / 10, L = D * 2.3, fr = D * 0.8, ff = D * 0.5, xr = p - L / 2, xf = p + L / 2;
@@ -55,9 +70,11 @@
       line(tx - 0.8, ty + 1.5, bx - 0.8, bY - 1.5, 'rgba(255,255,255,.45)', 1);
     }
 
-    PIECES.forEach(function (pc, i) {
+    (ishi ? PIECES_ISHI : PIECES).forEach(function (pc, i) {
+      var PL = pc.len || 122;
       var y = ROWS[i], rr = function (p) { return pc.r0 + (pc.r1 - pc.r0) * p / PL; };
-      var start = pc.handle ? 74 : 0, end = pc.spigot ? PL - 14 : PL;
+      var start = pc.handle ? (ishi ? 119 : 74) : 0, end = pc.spigot ? PL - (ishi ? 9 : 14) : PL;
+      if (ishi) { drawIshi(pc, i, y, PL, rr, start, end); return; }
       // ブランク（穂先ピースの先はティップカラー）
       var tipFrom = pc.top ? PL - 30 : PL + 1;
       tubeSeg(y, start, Math.min(end, tipFrom), rr(start), rr(Math.min(end, tipFrom)), grad(c.blank.hex));
@@ -88,8 +105,43 @@
       h += '<text x="' + r1(X0 - 8) + '" y="' + r1(y + 4) + '" text-anchor="end" font-size="13" font-weight="700" fill="#999" font-family="DM Sans, sans-serif">#' + (i + 1) + '</text>';
     });
 
+    function drawIshi(pc, i, y, PL, rr, start, end) {
+      var tipFrom = pc.top ? PL - 44 : PL + 1, a0 = i > 0 ? 14 : start;
+      tubeSeg(y, a0, Math.min(end, tipFrom), rr(a0), rr(Math.min(end, tipFrom)), grad(c.blank.hex));
+      if (pc.top) tubeSeg(y, tipFrom, PL, rr(tipFrom), rr(PL), grad(c.tip.hex));
+      if (pc.spigot) { tubeSeg(y, end, PL, rr(end) * 0.82, rr(PL) * 0.8, grad(BLACK)); wrap(y, end - 2, 2, rr(end), c.thread.hex, -1); }
+      if (i > 0) {   // 口：黒いスリーブに赤い糸巻き2本
+        tubeSeg(y, 0, 14, rr(0) + 0.28, rr(14) + 0.24, grad(BLACK));
+        wrap(y, 0.6, 1.2, rr(1) + 0.28, c.thread.hex, 0); wrap(y, 12, 1.2, rr(13) + 0.24, c.thread.hex, 0);
+        wrap(y, 14, 2, rr(15), c.thread.hex, 1);
+      }
+      if (pc.handle) {
+        path(box(X(-6), y - 2.1 * S, 6 * k, 4.2 * S), grad(BLACK));                             // 黒いジンバル
+        path(box(X(-6), y - 0.3 * S, 6 * k, 0.6 * S), '#555');
+        tubeSeg(y, 0, 7, 1.5, 1.2, grad(SV));                                                    // ステンレスのスリーブ
+        wrap(y, 7, 2, 1.2, c.thread.hex, 1);
+        tubeSeg(y, 9, 51, 1.62, 1.6, grad(c.grip.hex));                                          // リアグリップ（長い）
+        wrap(y, 51, 1.6, 1.45, c.thread.hex, 0);
+        tubeSeg(y, 52.6, 55, 1.9, 1.9, grad(c.reelseat.hex)); tubeSeg(y, 55, 63, 1.65, 1.65, grad(c.reelseat.hex)); tubeSeg(y, 63, 65.4, 1.9, 1.9, grad(c.reelseat.hex));
+        path(box(X(55.5), y - 2.15 * S, 7 * k, 0.5 * S), grad(c.reelseat.hex));
+        [52.6, 63].forEach(function (a) { for (var n = 0; n < 5; n++) line(X(a + 0.3 + n * 0.45), y - 1.9 * S, X(a + 0.3 + n * 0.45), y + 1.9 * S, 'rgba(0,0,0,.25)', 1); });
+        wrap(y, 65.4, 1.6, 1.45, c.thread.hex, 0);
+        tubeSeg(y, 67, 117, 1.6, 1.45, grad(c.grip.hex));                                        // フロントグリップ（長い）
+        wrap(y, 117, 2, rr(118), c.thread.hex, 1);
+      }
+      pc.guides.forEach(function (g) { guideDbl(y, g[0], g[1], rr(g[0]), (pc.top && g[0] > PL - 44 ? c.tipthread : c.thread).hex); });
+      if (pc.top) { wrap(y, PL - 3.5, 3, rr(PL - 2), c.tipthread.hex, 0); h += '<ellipse cx="' + r1(X(PL) + 4) + '" cy="' + r1(y - 5) + '" rx="3" ry="5.5" fill="none" stroke="#2b2b2b" stroke-width="2.4"/>'; }
+      h += '<text x="' + r1(X0 - 8) + '" y="' + r1(y + 4) + '" text-anchor="end" font-size="13" font-weight="700" fill="#999" font-family="DM Sans, sans-serif">#' + (i + 1) + '</text>';
+    }
+
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     svg.innerHTML = '<defs>' + defs + '</defs>' + h;
+    if (ishi) return {
+      all: [0, 0, W, H],
+      tip: [X(80) - 20, ROWS[3] - 50, 420, 140],
+      blank: [X(20), ROWS[1] - 60, 600, 200],
+      handle: [0, ROWS[0] - 55, 600, 200],
+    };
     return {
       all: [0, 0, W, H],
       tip: [X(PL - 45) - 20, ROWS[3] - 50, 420, 140],
