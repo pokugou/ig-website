@@ -221,7 +221,7 @@ function build() {
   // Butt cap: black rubber, flared toward the end
   // Butt end: darker cork end piece, one dividing line, then the main butt grip
   // GTLJ・GTSLJ のベイト（写真）：丸いEVAのエンド、長めの露出ブランク、ふくらんだ長めのリアグリップ、フードの先に金属スリーブ
-  const LJ = !spin && (SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj');
+  const LJ = (SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj');
   if (LJ) {
     gripDark = null;
     add(lathe([[-6, 0], [-6, 1.0], [-5.75, 1.18], [-5.1, 1.2], [-3.8, 1.08], [-1.4, 0.9], [-0.2, 0.86], [0.4, 0.62], [0.4, 0]], 64), mats.grip);
