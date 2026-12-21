@@ -311,7 +311,8 @@ function build() {
     const D = size / 10, ringR = D / 2;
     const xRear = gx - L / 2, xFront = gx + L / 2;
     const matName = gx >= TIP_START ? 'tipthread' : 'thread';
-    if (SHAPE.foot === 'single' || (!SHAPE.foot && spin)) {
+    const ljSingle = (SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj') && i >= 3;   // GTLJ・GTSLJ：バットから3つ目までダブル、あとはシングル
+    if (SHAPE.foot === 'single' || (!SHAPE.foot && (spin || ljSingle))) {
       // single-foot frame: one foot wrapped toward the butt, two legs rising forward to the ring
       const wire = 0.03 + D * 0.025, fL = L1 * 1.1;
       wrap(xRear + fL / 2, fL + 0.25, matName, -1, 0.06);
