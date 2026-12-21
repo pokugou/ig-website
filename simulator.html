@@ -285,8 +285,9 @@
     .swatch-panel-title { font-size:.8rem !important; color:#111; }
     .swatch-panel-title b { color:#c0282d; }
     .mode-cap { font-size:.68rem; color:#777; margin-left:.6rem; vertical-align:middle; }
-    .rod-intro { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:8; display:flex; gap:.6rem; pointer-events:none; animation:introFade .4s ease; }
-    .rod-intro span { background:rgba(17,17,17,.78); color:#fff; font-size:.82rem; font-weight:700; padding:.45rem .8rem; border-radius:999px; white-space:nowrap; }
+    .rod-intro { position:absolute; left:50%; bottom:8px; top:auto; transform:translateX(-50%); z-index:8; display:flex; gap:.4rem; pointer-events:none; animation:introFade .4s ease; }
+    .rod-intro span { background:rgba(17,17,17,.55); color:#fff; font-size:.68rem; font-weight:600; padding:.25rem .6rem; border-radius:999px; white-space:nowrap; }
+    @media (min-width:769px) { .rod-intro { display:none !important; } }
     @keyframes introFade { from { opacity:0 } to { opacity:1 } }
     .shape-box { margin-bottom:.7rem; border-bottom:1px solid #f0f0f0; padding-bottom:.5rem; }
     .shape-box summary { list-style:none; cursor:pointer; font-size:.74rem; color:#555; display:flex; align-items:center; gap:.3rem; }
@@ -304,8 +305,8 @@
       .mode-cap { font-size:.62rem; margin-left:.4rem; }
       .sim-3d #rod-main { aspect-ratio:842/400; }
       .rod-3d-hint { display:none; }
-      .rod-intro { flex-direction:column; align-items:center; gap:.35rem; }
-      .rod-intro span { font-size:.76rem; }
+      .rod-intro { left:auto; right:6px; transform:none; bottom:6px; }
+      .rod-intro span { font-size:.6rem; padding:.2rem .5rem; }
       .zoom-btns button { width:42px; height:42px; }
       /* パーツ：色の点＋名前の小さいタブにして、プレビューの下に固定 */
       .parts-row { position:sticky; top:var(--pv-bottom, 68px); z-index:40; background:#fff; margin:0 -.5rem .4rem !important; padding:.45rem .6rem !important; gap:.4rem !important; box-shadow:0 4px 8px -6px rgba(0,0,0,.25); }
@@ -410,7 +411,7 @@
     <div class="rod-viewer">
       <div class="rod-frame" id="rod-main">
         <div id="rod-3d" hidden></div>
-        <div class="rod-intro" id="rod-intro" hidden><span>👆 ドラッグで回転</span><span>🤏 ピンチで拡大</span></div>
+        <div class="rod-intro" id="rod-intro" hidden><span>ドラッグで回転・ピンチで拡大</span></div>
         <div class="zoom-btns"><button type="button" id="zoom-in" aria-label="拡大">＋</button><button type="button" id="zoom-out" aria-label="縮小">−</button></div>
         <div class="rod-3d-hint" id="rod-3d-hint" hidden>ドラッグで回転／ピンチ・＋−で拡大／2本指で移動</div>
     <div id="rod-diagram-container">
@@ -1006,7 +1007,7 @@ renderSVG();
   function hideIntro() { intro.hidden = true; try { localStorage.setItem('simIntroSeen', '1'); } catch (e) {} }
   document.getElementById('rod-main').addEventListener('pointerdown', hideIntro, { once:true });
   document.getElementById('zoom-in').addEventListener('click', hideIntro);
-  setTimeout(hideIntro, 7000);
+  setTimeout(hideIntro, 5000);
   function shapeSum() { document.getElementById('shape-sum').textContent = NAMES[shape.type] + '・' + NAMES[shape.joint]; }
   document.getElementById('shape-row').addEventListener('click', function(){ setTimeout(shapeSum, 0); });
   var pv = document.querySelector('.sim-preview');
