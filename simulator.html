@@ -456,7 +456,7 @@
       <div class="rod-thumbs" id="rod-thumbs">
         <button class="rod-thumb active" data-view="all"><span class="rod-thumb-label">全体</span><div class="rod-frame"></div></button>
         <button class="rod-thumb" data-view="tip"><span class="rod-thumb-label">ティップ</span><div class="rod-frame"></div></button>
-        <button class="rod-thumb" data-view="blank"><span class="rod-thumb-label">ブランク</span><div class="rod-frame"></div></button>
+        <button class="rod-thumb" data-view="blank"><span class="rod-thumb-label">ブランクス</span><div class="rod-frame"></div></button>
         <button class="rod-thumb" data-view="handle"><span class="rod-thumb-label">グリップ</span><div class="rod-frame"></div></button>
       </div>
     </div>
@@ -881,8 +881,13 @@ document.getElementById('btn-share').addEventListener('click', function() {
   });
 });
 
+var SHOTS = [['tip','ティップ'], ['blank','ブランクス'], ['handle','グリップ']];
 document.getElementById('btn-save').addEventListener('click', function() {
-  if (document.querySelector('.sim-3d') && window.rod3d && rod3d._t) {
+  if (document.querySelector('.sim-3d') && window.rod3d && rod3d.snap) {
+    deliverImage(SHOTS.map(function(v){ return { label: v[1], canvas: rod3d.snap(v[0]) }; }));
+    return;
+  }
+  if (false) {
     var t = rod3d._t, src = t.renderer.domElement;
     t.renderer.render(t.scene, t.camera);
     var c3 = document.createElement('canvas'); c3.width = src.width; c3.height = src.height;
@@ -894,9 +899,15 @@ document.getElementById('btn-save').addEventListener('click', function() {
   }
   var alt = document.querySelector('#rod-main .rod-alt');
   if (alt && !alt.hidden) {
-    var sv = alt.querySelector('svg').cloneNode(true); sv.setAttribute('viewBox', '0 0 1200 400'); sv.setAttribute('width', 2400); sv.setAttribute('height', 800);
-    var im = new Image(); im.onload = function() { var cc = document.createElement('canvas'); cc.width = 2400; cc.height = 800; var xx = cc.getContext('2d'); xx.fillStyle = '#fff'; xx.fillRect(0, 0, 2400, 800); xx.drawImage(im, 0, 0); deliverImage(cc); };
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv));
+    var views = window.altViews ? altViews() : null;
+    Promise.all(SHOTS.map(function(v) {
+      return new Promise(function(res) {
+        var sv = alt.querySelector('svg').cloneNode(true), r = views ? views[v[0]] : [0, 0, 1200, 400];
+        sv.setAttribute('viewBox', r.join(' ')); sv.setAttribute('width', 1800); sv.setAttribute('height', 600); sv.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        var im = new Image(); im.onload = function() { var cc = document.createElement('canvas'); cc.width = 1800; cc.height = 600; var xx = cc.getContext('2d'); xx.fillStyle = '#fff'; xx.fillRect(0, 0, 1800, 600); xx.drawImage(im, 0, 0); res({ label: v[1], canvas: cc }); };
+        im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv));
+      });
+    })).then(deliverImage);
     return;
   }
   var W = 1684, H = 1190, parts = ['blank','tip','thread','tipthread','reelseat','grip','pinline'];
@@ -930,7 +941,12 @@ document.getElementById('btn-save').addEventListener('click', function() {
     ctx.drawImage(imgs[parts.length + 1], 0, 0, W, H);
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(imgs[parts.length + 2], 0, 0, W, H);
-    deliverImage(canvas);
+    deliverImage(SHOTS.map(function(v) {
+      var r = VIEWS[v[0]], sc = W / 842, cc = document.createElement('canvas'), h3 = Math.round(1200 * r[3] / r[2]);
+      cc.width = 1200; cc.height = h3;
+      cc.getContext('2d').drawImage(canvas, r[0] * sc, r[1] * sc, r[2] * sc, r[3] * sc, 0, 0, 1200, h3);
+      return { label: v[1], canvas: cc };
+    }));
   });
 });
 
@@ -955,9 +971,9 @@ function showSaveSheet(url, file) {
 }
 
 // 竿の絵＋配色の一覧を1枚にまとめて、保存（スマホは共有シートで写真に保存・LINEに送れる）
-function deliverImage(rodCanvas) {
+function deliverImage(panels) {
   var W = 1200, rows = [['ブランクス','blank'],['ティップ','tip'],['スレッド','thread'],['ティップスレッド','tipthread'],['ピンライン','pinline'],['リールシート','reelseat'],['グリップ','grip']];
-  var rodH = Math.round(rodCanvas.height * W / rodCanvas.width), rowH = 64, top = 110;
+  var PH = 400, gap = 18, rowH = 64, top = 110, rodH = panels.length * (PH + 44 + gap) - gap;
   var H = top + rodH + 40 + Math.ceil(rows.length / 2) * rowH + 110;
   var c = document.createElement('canvas'); c.width = W; c.height = H;
   var x = c.getContext('2d');
@@ -965,7 +981,15 @@ function deliverImage(rodCanvas) {
   x.fillStyle = '#111'; x.fillRect(0, 0, W, 90);
   x.fillStyle = '#fff'; x.font = '900 40px "Noto Sans JP", sans-serif'; x.textBaseline = 'middle';
   x.fillText('IG Rod Planning　カラーシミュレーター', 40, 46);
-  x.drawImage(rodCanvas, 0, top, W, rodH);
+  panels.forEach(function(p, i) {
+    var y = top + i * (PH + 44 + gap), cv = p.canvas;
+    x.fillStyle = '#c0282d'; x.fillRect(40, y + 8, 6, 26);
+    x.fillStyle = '#111'; x.font = '800 28px "Noto Sans JP", sans-serif'; x.fillText(p.label, 58, y + 22);
+    // 枠に収まるよう縦横比を保って中央に
+    var sc = Math.min(W / cv.width, PH / cv.height), w = cv.width * sc, hh = cv.height * sc;
+    x.fillStyle = '#f2f2f2'; x.fillRect(0, y + 44, W, PH);
+    x.drawImage(cv, (W - w) / 2, y + 44 + (PH - hh) / 2, w, hh);
+  });
   var y0 = top + rodH + 40;
   x.font = '700 30px "Noto Sans JP", sans-serif';
   rows.forEach(function(r, i) {
@@ -1031,7 +1055,7 @@ renderSVG();
 </script>
 <script src="sim-rod2d.js?v=4"></script>
 <script src="sim-kue2d.js?v=1"></script>
-<script type="module" src="rod3d.js?v=43"></script>
+<script type="module" src="rod3d.js?v=45"></script>
 <script>
 (function() {
   var three = true;
@@ -1079,6 +1103,7 @@ renderSVG();
       d.querySelector('svg').setAttribute('viewBox', v[name].join(' '));
     });
   }
+  window.altViews = function() { return ALT_VIEWS; };
   window.altView = function(name) { altName = name; if (isAlt()) drawAlt(); };
   var _render = window.renderSVG;
   window.renderSVG = function() { _render(); if (isAlt()) drawAlt(); };

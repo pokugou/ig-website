@@ -123,7 +123,8 @@ function buildKue() {
   for (let k = 0; k < 6; k++) add(tube(39.3 + k * 0.45, 39.5 + k * 0.45, 2.02, 2.02, 48), mats.reelseat);
   add(lathe([[42, 0], [42, 1.6], [70, 1.45], [74, 1.4], [74, 0]], 64), mats.grip);
   // ブランク（ティップ側だけティップカラー）
-  add(tube(74, KUE.tipStart, kueR(74), kueR(KUE.tipStart), 48), mats.blank);
+  { const cuts = [74].concat(KUE.pieces.slice(1)), ends = KUE.pieces.slice(1).map(j => j - 7.3).concat([KUE.tipStart]);
+    cuts.forEach((a, i) => add(tube(a, ends[i], kueR(a), kueR(ends[i]), 48), mats.blank)); }
   add(tube(KUE.tipStart, KUE.len, kueR(KUE.tipStart), kueR(KUE.len), 32), mats.tip);
   const wrap = (x, w, matName, side = 0, extra = 0) => {
     const rr = kueR(x) + 0.06 + extra;
@@ -136,10 +137,14 @@ function buildKue() {
   };
   wrap(75.5, 3, 'thread', 1);
   // 継ぎ目：メス側の口に糸巻き、すぐ手前に段
+  // 継ぎ目：下のピースの黒い差し込みが少し見えて、上のピースの口は太く糸巻き（写真のとおり）
+  const ferrule = new THREE.MeshPhysicalMaterial({ color: 0x141414, roughness: 0.45, clearcoat: 0.6 });
   KUE.pieces.slice(1).forEach((jx) => {
-    add(tube(jx - 0.2, jx + 5, kueR(jx) + 0.12, kueR(jx) + 0.1, 48), mats.blank);
-    wrap(jx + 2.2, 4, 'thread', 1);
-    add(tube(jx - 0.25, jx - 0.15, kueR(jx) + 0.02, kueR(jx) + 0.02, 48), new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.6 }));
+    const r = kueR(jx);
+    add(tube(jx - 7, jx, r * 0.9, r * 0.88, 48), ferrule);                 // 差し込み（オス）
+    add(tube(jx - 7.3, jx - 7, r + 0.05, r * 0.9, 48), ferrule);           // 下のピースの肩
+    add(lathe([[jx, 0], [jx, r + 0.32], [jx + 6, r + 0.28], [jx + 8, r + 0.02], [jx + 8, 0]], 48), mats.blank);   // 口（メス）
+    wrap(jx + 3, 5.4, 'thread', 1, 0.3);
   });
   // ガイド：大口径のダブルフット
   const strut = (a, b, rad) => {
@@ -526,6 +531,20 @@ window.rod3d = {
       mats.grip.roughness = cork ? 0.95 : 0.8; mats.grip.needsUpdate = true;
       if (gripDark) { gripDark.color.set(cork ? 0x9a6c42 : g.hex); gripDark.envMapIntensity = cork ? 0.6 : 1; gripDark.map = cork ? CORK : null; gripDark.roughness = mats.grip.roughness; gripDark.needsUpdate = true; }
     }
+  },
+  // 指定した見え方で1枚描いてキャンバスで返す（カメラは元に戻す）
+  snap(name) {
+    if (!this.ready) return null;
+    const v = (SHAPE.series === 'vskue' && VIEWS_KUE[name]) || VIEWS3D[name]; if (!v) return null;
+    const p0 = camera.position.clone(), q0 = controls.target.clone(), a0 = animFrom; animFrom = null;
+    camera.position.copy(camPos(v)); controls.target.set(...v.target); camera.lookAt(controls.target);
+    renderer.render(scene, camera);
+    const src = renderer.domElement, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    const x = c.getContext('2d'), g = x.createRadialGradient(c.width / 2, c.height * 0.4, 0, c.width / 2, c.height * 0.4, c.width * 0.6);
+    g.addColorStop(0, '#dcdde0'); g.addColorStop(1, '#c3c5c8'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(src, 0, 0);
+    camera.position.copy(p0); controls.target.copy(q0); camera.lookAt(q0); animFrom = a0; renderer.render(scene, camera);
+    return c;
   },
   focus(name) {
     if (!this.ready || !VIEWS3D[name]) return;
