@@ -224,8 +224,8 @@ function build() {
   const LJ = (SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj');
   if (LJ) {
     gripDark = null;
-    add(lathe([[-6, 0], [-6, 1.05], [-5.85, 1.2], [-5.5, 1.24], [-3, 1.08], [-0.2, 0.84], [0.1, 0.8], [0.3, 0.62], [0.3, 0]], 64), mats.grip);   // 写真のスピニング：先へ細くなる円すいのEVAエンド、竿尻は平らで角が丸い
-    add(tube(0.4, 13, 0.56, 0.56), mats.blank);
+    add(lathe([[-15.25, 0], [-15.25, 1.05], [-15.1, 1.2], [-14.75, 1.24], [-12.25, 1.08], [-9.45, 0.84], [-9.15, 0.8], [-8.95, 0.62], [-8.95, 0]], 64), mats.grip);   // 実寸：STRIXよりシートから下が10cm長い   // 写真のスピニング：先へ細くなる円すいのEVAエンド、竿尻は平らで角が丸い
+    add(tube(-8.95, 13, 0.56, 0.56), mats.blank);
     add(lathe([[13, 0.56], [13, 0.86], [13.25, 1.02], [13.8, 1.12], [16, 1.16], [20, 1.16], [22.4, 1.12], [22.4, 0.56]], 64), mats.grip);   // 角の丸い、ほぼ真っすぐなEVA
   } else {
   gripDark = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1a, roughness: 0.8 });
@@ -293,7 +293,7 @@ function build() {
       pinMeshes.push(add(pg, mats.pinline));
     }
   };
-  if (LJ) { wrap(1.0, 1.0, 'thread', 1); wrap(12.4, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 4.3, 1.4, 'thread', 1); }
+  if (LJ) { wrap(-8.25, 1.0, 'thread', 1); wrap(12.4, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 4.3, 1.4, 'thread', 1); }
   else { wrap(0.6, 1.0, 'thread', 1); wrap(17.2, 1.0, 'thread', -1); wrap(GRIP_FRONT_END + 0.6, 1.1, 'thread', 1); }
 
   // Guides: Fuji KWSG (double-foot K frame, SiC ring). Tip side is +X.
@@ -388,6 +388,7 @@ const VIEWS_KUE = {
   guide:  { target: [61.5, 1.6, 0], dist: 10, az: -0.6, el: 0.2 },
   tip:    { target: [176, 0.6, 0], dist: 34, az: -0.35, el: 0.3 },
 };
+const VIEW_LJ_HANDLE = { target: [7, -0.2, 0], dist: 46, az: -0.45, el: 0.28 };   // シートから下が長い分、引いて見せる
 const VIEWS3D = {
   all:    { target: [92, 0, 0], dist: 170, az: -0.12, el: 0.25 },
   tip:    { target: [172, 0.6, 0], dist: 36, az: -0.35, el: 0.3 },
@@ -555,7 +556,7 @@ window.rod3d = {
   // 指定した見え方で1枚描いてキャンバスで返す（カメラは元に戻す）
   snap(name) {
     if (!this.ready) return null;
-    const v = (SHAPE.series === 'vskue' && VIEWS_KUE[name]) || VIEWS3D[name]; if (!v) return null;
+    const v = (SHAPE.series === 'vskue' && VIEWS_KUE[name]) || ((SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj') && name === 'handle' && VIEW_LJ_HANDLE) || VIEWS3D[name]; if (!v) return null;
     const p0 = camera.position.clone(), q0 = controls.target.clone(), a0 = animFrom; animFrom = null;
     camera.position.copy(camPos(v)); controls.target.set(...v.target); camera.lookAt(controls.target);
     renderer.render(scene, camera);
@@ -568,7 +569,7 @@ window.rod3d = {
   },
   focus(name) {
     if (!this.ready || !VIEWS3D[name]) return;
-    const v = (SHAPE.series === 'vskue' && VIEWS_KUE[name]) || VIEWS3D[name];
+    const v = (SHAPE.series === 'vskue' && VIEWS_KUE[name]) || ((SHAPE.series === 'gtlj' || SHAPE.series === 'gtslj') && name === 'handle' && VIEW_LJ_HANDLE) || VIEWS3D[name];
     animFrom = { t0: performance.now(), p0: camera.position.clone(), p1: camPos(v),
                  q0: controls.target.clone(), q1: new THREE.Vector3(...v.target) };
   },
