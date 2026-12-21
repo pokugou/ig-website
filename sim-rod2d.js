@@ -56,7 +56,7 @@
     var TOTAL = 1900, TIP = 260, DBL = 3;
     var GAPS = spin ? [75, 90, 110, 135, 170, 220] : [38, 42, 48, 55, 63, 75, 92, 115, 145, 185];
     var g = [15, 3, 126, 35, spin ? 330 : 380, 100, 12];
-    if (opt.style === 'lj') g = spin ? [40, 3, 126, 95, 330, 80, 4] : [40, 3, 126, 95, 380, 80, 4];   // GTLJ・GTSLJ：フードの先にスリーブ、長いリアグリップ、丸いEVAエンド   // シート前の糸巻き, リング, リールシート, シート後ろのグリップ, シート後端〜竿尻, リアグリップ, キャップ
+    if (opt.style === 'lj') g = spin ? [40, 3, 126, 95, 330, 60, 0] : [40, 3, 126, 95, 380, 60, 0];   // GTLJ・GTSLJ：フードの先にスリーブ、長いリアグリップ、丸いEVAエンド   // シート前の糸巻き, リング, リールシート, シート後ろのグリップ, シート後端〜竿尻, リアグリップ, キャップ
     var grip = g[0] + g[1] + g[2] + g[4], L = TOTAL - grip;
     var X0 = 30, X1 = 1170, J = center ? TOTAL / 2 : 0, k, v, Y1, Y2, h0, h1;
     if (one) { k = (X1 - X0) / TOTAL; v = 1; Y1 = Y2 = 200; h0 = 1.6; h1 = 5.2; }
@@ -133,7 +133,11 @@
     var gripFill = grad(c.grip, 'grip', YS), seatFill = grad(c.reelseat, 'reelseat', YS), cork = c.grip.id === 'g-cork';
     function gripPath(d) { path(d, gripFill); if (cork) path(d, CK); }
     path(box(xE, C - bt, xCap - xE, bt * 2), grad(c.blank, 'blank'));   // シート後ろのブランク
-    wrap(xA, xB - xA, c.thread, L, false);
+    if (opt.style === 'lj') {   // フードの先：太めの糸巻き＋金属スリーブ
+      var mid = xA + (xB - xA) * 0.42;
+      wrap(xA, mid - xA, c.thread, L, false);
+      path('M' + r1(mid) + ' ' + r1(C - 6.4 * v) + 'H' + r1(xB) + 'V' + r1(C + 6.4 * v) + 'H' + r1(mid) + 'L' + r1(mid - 2) + ' ' + r1(C + 5.6 * v) + 'V' + r1(C - 5.6 * v) + 'z', grad(SV, 'sv'));
+    } else wrap(xA, xB - xA, c.thread, L, false);
     path(box(xB, C - 8.5 * v, xC - xB, 17 * v), grad(SV, 'sv'));
     var S = xD - xC, sx = function (t) { return r1(xC + S * t); };
     var M = function (a) { return a.map(function (o, i) { return (i ? 'L' : 'M') + sx(o[0]) + ' ' + sy(o[1]); }).join('') + 'z'; };
@@ -151,12 +155,21 @@
     }
     path(body, seatFill); anchors.reelseat = [+sx(0.6), C - 12 * v];
     path(box(+sx(0.222), C - 15.5 * v, 2.4 * v, 31 * v), grad(SV, 'sv'));
-    if (xE > xD) gripPath('M' + r1(xD) + ' ' + sy(-16.2) + 'Q' + r1(xD + (xE - xD) * 0.6) + ' ' + sy(-16) + ' ' + r1(xE) + ' ' + sy(-11.5) + 'V' + sy(11.5) + 'Q' + r1(xD + (xE - xD) * 0.6) + ' ' + sy(17) + ' ' + r1(xD) + ' ' + sy(17.4) + 'z');
+    if (opt.style === 'lj' && xE > xD) {   // 角の丸い、ほぼ真っすぐなリアEVA
+      var e = Math.min(10, (xE - xD) * 0.12);
+      gripPath('M' + r1(xD) + ' ' + sy(-15.4) + 'H' + r1(xE - e) + 'Q' + r1(xE) + ' ' + sy(-15) + ' ' + r1(xE) + ' ' + sy(-9) + 'V' + sy(9) + 'Q' + r1(xE) + ' ' + sy(15) + ' ' + r1(xE - e) + ' ' + sy(15.4) + 'H' + r1(xD) + 'z');
+    } else if (xE > xD) gripPath('M' + r1(xD) + ' ' + sy(-16.2) + 'Q' + r1(xD + (xE - xD) * 0.6) + ' ' + sy(-16) + ' ' + r1(xE) + ' ' + sy(-11.5) + 'V' + sy(11.5) + 'Q' + r1(xD + (xE - xD) * 0.6) + ' ' + sy(17) + ' ' + r1(xD) + ' ' + sy(17.4) + 'z');
     if (xR - xE > 12) { var tw = Math.min(17 * v, (xR - xE - 8) / 2); wrap(xE + 4, tw, c.thread, L, true); wrap(xR - 4 - tw, tw, c.thread, L, false); path(box(xE, C - 8 * v, 4, 16 * v), grad(SV, 'sv')); path(box(xR - 4, C - 8 * v, 4, 16 * v), grad(SV, 'sv')); }
+    if (opt.style === 'lj') {   // 先へ細くなる円すいのEVAエンド。竿尻は平らで角が丸い
+      var ee = 6;
+      gripPath('M' + r1(xR) + ' ' + sy(-9.5) + 'Q' + r1(xR + 2) + ' ' + sy(-11) + ' ' + r1(xR + 6) + ' ' + sy(-11.4) + 'L' + r1(xZ - ee) + ' ' + sy(-17.2) + 'Q' + r1(xZ) + ' ' + sy(-17) + ' ' + r1(xZ) + ' ' + sy(-11) + 'V' + sy(11) + 'Q' + r1(xZ) + ' ' + sy(17) + ' ' + r1(xZ - ee) + ' ' + sy(17.2) + 'L' + r1(xR + 6) + ' ' + sy(11.4) + 'Q' + r1(xR + 2) + ' ' + sy(11) + ' ' + r1(xR) + ' ' + sy(9.5) + 'z');
+      anchors.grip = [(xD + xE) / 2, C - 15 * v];
+    } else {
     gripPath('M' + r1(xR + 2) + ' ' + sy(-12.5) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(-13) + ' ' + r1(xCap) + ' ' + sy(-15.6) + 'V' + sy(15.6) + 'Q' + r1(xR + (xCap - xR) * 0.5) + ' ' + sy(13) + ' ' + r1(xR + 2) + ' ' + sy(12.5) + 'Q' + r1(xR - 0.5) + ' ' + sy(0) + ' ' + r1(xR + 2) + ' ' + sy(-12.5) + 'z');
     anchors.grip = [(xR + xCap) / 2, C - 13 * v];
     var sv = Math.min(3 * v, (xZ - xCap) * 0.3);
     path(box(xCap, C - 15.6 * v, sv, 31.2 * v), grad(SV, 'sv')); path(box(xCap + sv, C - 15.6 * v, xZ - xCap - sv, 31.2 * v), grad(CAP, 'cap'), 'rx="3"');
+    }
 
     // --- 選んでいる部品の名前
     var an = opt.active && anchors[opt.active];
