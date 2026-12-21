@@ -331,6 +331,15 @@
     .series-btn.on b { color:#c0282d; }
     .series-box:not([open]) + .shape-box { margin-top:0; }
     .series-pending .parts-row, .series-pending .swatch-panel, .series-pending .sim-actions, .series-pending #shape-box { opacity:.35; pointer-events:none; }
+    #save-sheet { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:14px; }
+    #save-sheet.open { display:flex; }
+    .ss-box { background:#fff; border-radius:12px; padding:12px; width:100%; max-width:520px; max-height:92vh; overflow:auto; }
+    .ss-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:.85rem; }
+    .ss-x { border:0; background:none; font-size:1.1rem; color:#888; padding:4px 8px; cursor:pointer; }
+    .ss-img { display:block; width:100%; border:1px solid #eee; border-radius:6px; -webkit-touch-callout:default; }
+    .ss-tip { font-size:.72rem; color:#555; margin:8px 0; text-align:center; }
+    .ss-share { display:block; width:100%; padding:.8rem; border:0; border-radius:8px; background:#c0282d; color:#fff; font-weight:700; font-size:.88rem; font-family:inherit; margin-bottom:6px; }
+    .ss-line { display:block; text-align:center; padding:.7rem; border:1.5px solid #06c755; color:#06c755; border-radius:8px; font-weight:700; font-size:.82rem; text-decoration:none; }
   </style>
 </head>
 <body>
@@ -924,6 +933,26 @@ document.getElementById('btn-save').addEventListener('click', function() {
   });
 });
 
+// スマホ：画像を画面に出して「長押しで保存」か「共有ボタン」で保存・LINE送信（ボタンを押した瞬間に共有するので確実に動く）
+function showSaveSheet(url, file) {
+  var ov = document.getElementById('save-sheet');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'save-sheet';
+    ov.innerHTML = '<div class="ss-box"><div class="ss-head"><b>配色の画像ができました</b><button type="button" class="ss-x" aria-label="閉じる">✕</button></div>' +
+      '<img class="ss-img" alt="配色の画像"><p class="ss-tip">画像を<b>長押し</b>して「写真に保存」を選んでください。</p>' +
+      '<button type="button" class="ss-share">保存・LINEで送る</button>' +
+      '<a class="ss-line" href="https://lin.ee/8eONfci" target="_blank" rel="noopener">公式LINEを開く</a></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function(e){ if (e.target === ov || e.target.closest('.ss-x')) ov.classList.remove('open'); });
+  }
+  ov.querySelector('.ss-img').src = url;
+  var sh = ov.querySelector('.ss-share');
+  var can = navigator.canShare && navigator.canShare({ files: [file] });
+  sh.style.display = can ? '' : 'none';
+  sh.onclick = function(){ navigator.share({ files: [file], title: 'ロッドの配色' }).catch(function(){}); };
+  ov.classList.add('open');
+}
+
 // 竿の絵＋配色の一覧を1枚にまとめて、保存（スマホは共有シートで写真に保存・LINEに送れる）
 function deliverImage(rodCanvas) {
   var W = 1200, rows = [['ブランクス','blank'],['ティップ','tip'],['スレッド','thread'],['ティップスレッド','tipthread'],['ピンライン','pinline'],['リールシート','reelseat'],['グリップ','grip']];
@@ -952,10 +981,7 @@ function deliverImage(rodCanvas) {
   c.toBlob(function(blob) {
     var file = new File([blob], 'IG_rod_color.png', { type: 'image/png' });
     var mobile = matchMedia('(max-width:768px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
-    if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'ロッドの配色' }).catch(function(){});
-      return;
-    }
+    if (mobile) { showSaveSheet(c.toDataURL('image/png'), file); return; }
     var a = document.createElement('a'); a.download = 'IG_rod_color.png'; a.href = URL.createObjectURL(blob); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   }, 'image/png');
