@@ -57,17 +57,16 @@
       line(X(xr + fl), by, cx - 1, top + R * 1.6, '#2b2b2b', 2.2); line(X(xf - fl), by, cx + 1, top + R * 1.7, '#2b2b2b', 2.2);
       h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(top) + '" rx="' + r1(D * 0.8 + 1.5) + '" ry="' + r1(R) + '" fill="none" stroke="#2b2b2b" stroke-width="2.6" transform="rotate(14 ' + r1(cx) + ' ' + r1(top) + ')"/>';
     }
-    function guide(y, p, size, r, col) {   // Fuji HB：後ろの長い足から弧を描くフレームが、先へ傾いたリングを抱える
-      var D = size / 10, L = D * 2.3, fr = D * 0.8, ff = D * 0.5, xr = p - L / 2, xf = p + L / 2;
-      wrap(y, xr, fr + 0.3, r, col, -1); wrap(y, xf - ff - 0.3, ff + 0.3, r, col, 1);
-      var by = y - r * S - 1, Hh = D * 6.2, a = 0.6, R = D * 2.3 + 2;
-      var cx = X(xf - ff) - 1, cy = by - Hh * 0.55;
-      var tx = cx + Math.sin(a) * R, ty = cy - Math.cos(a) * R, bx = cx - Math.sin(a) * R, bY = cy + Math.cos(a) * R;
-      var rx0 = X(xr + fr);
-      h += '<path d="M' + r1(rx0) + ' ' + r1(by) + 'C' + r1(rx0 + (cx - rx0) * 0.2) + ' ' + r1(by - Hh * 0.7) + ' ' + r1(cx - R * 1.4) + ' ' + r1(ty - R * 0.4) + ' ' + r1(tx) + ' ' + r1(ty) + '" fill="none" stroke="#2f2f2f" stroke-width="2.8" stroke-linecap="round"/>';
-      h += '<path d="M' + r1(X(xf - ff)) + ' ' + r1(by) + 'Q' + r1(X(xf - ff) - 2) + ' ' + r1(by - Hh * 0.2) + ' ' + r1(bx) + ' ' + r1(bY) + '" fill="none" stroke="#2f2f2f" stroke-width="2.6" stroke-linecap="round"/>';
-      line(tx, ty, bx, bY, '#2b2b2b', 4.2);
-      line(tx - 0.8, ty + 1.5, bx - 0.8, bY - 1.5, 'rgba(255,255,255,.45)', 1);
+    var HB = { 8: [13.3, 6.7, 5.7, 26.3], 10: [16.8, 8.1, 7.8, 33], 12: [20.8, 9.9, 9.5, 41.5], 16: [26.4, 12.1, 10.7, 51], 20: [34, 16, 15.1, 63], 25: [47.8, 20.5, 18.8, 80] };
+    function guide(y, p, size, r, col) {   // Fuji HB（PHBSG）：後ろ足から斜めにまっすぐ上がる板、ほぼ垂直のリング、下から前足へ短い脚
+      var sz = [25, 20, 16, 12, 10, 8].filter(function (v) { return v <= size; })[0] || 8, t = HB[sz].map(function (v) { return v / 10; });
+      var Hh = t[0], L1 = t[1], L2 = t[2], L = t[3], D = sz / 10, xr = p - L / 2, xf = p + L / 2;
+      wrap(y, xr, L1 + 0.3, r, col, -1); wrap(y, xf - L2 - 0.3, L2 + 0.3, r, col, 1);
+      var by = y - r * S - 1, hk = 3.2, top = by - Hh * hk - 4, Ro = (D / 2) * hk + 3, cx = X(xf - L2 * 0.62), cy = top + Ro;
+      path('M' + r1(X(xr + L1 * 0.85)) + ' ' + r1(by) + 'L' + r1(cx - Ro * 0.5) + ' ' + r1(top + 1) + 'L' + r1(cx) + ' ' + r1(top) + 'L' + r1(cx - 1) + ' ' + r1(top + 3.2) + 'L' + r1(cx - Ro * 0.45) + ' ' + r1(top + 4.4) + 'L' + r1(X(xr + L1 * 0.85) + 4) + ' ' + r1(by) + 'z', '#3a3a3a');
+      line(cx, cy + Ro, X(xf - L2 * 0.85), by, '#3a3a3a', 2.4);
+      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(cy) + '" rx="' + r1(Ro * 0.32 + 1) + '" ry="' + r1(Ro) + '" fill="none" stroke="#2b2b2b" stroke-width="2.8"/>';
+      h += '<ellipse cx="' + r1(cx) + '" cy="' + r1(cy) + '" rx="' + r1(Ro * 0.25) + '" ry="' + r1(Ro - 2) + '" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/>';
     }
 
     (ishi ? PIECES_ISHI : PIECES).forEach(function (pc, i) {
