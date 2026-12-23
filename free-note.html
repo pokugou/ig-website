@@ -23,7 +23,7 @@
   .toolbar button.secondary:hover { background: #eee; color: var(--ink); border-color: var(--ink); }
   .hint { max-width: 794px; margin: 0 auto 1rem; font-size: 0.72rem; color: var(--sub); }
 
-  .sheet { width: 794px; max-width: 100%; margin: 0 auto; background: var(--paper); border: 1px solid #ddd; padding: 2rem 2.4rem 2.4rem; min-height: 20rem; }
+  .sheet { position: relative; width: 794px; max-width: 100%; margin: 0 auto; background: var(--paper); border: 1px solid #ddd; padding: 2rem 2.4rem 2.4rem; min-height: 20rem; }
   .sheet input, .sheet textarea { font-family: inherit; color: inherit; background: transparent; border: none; width: 100%; }
   .sheet input:focus, .sheet textarea:focus { outline: none; background: #fff8e0; }
   .sheet textarea { resize: none; overflow: hidden; display: block; }
@@ -101,6 +101,14 @@
   .adds button { font-family: inherit; font-size: 0.8rem; font-weight: 700; padding: 0.7rem 0.3rem; border: 1px dashed var(--line); background: #fff; color: var(--sub); cursor: pointer; }
   .adds button:hover { border-color: var(--ink); color: var(--ink); border-style: solid; }
   #f-img { display: none; }
+  /* 紙のどこにでも置ける画像（文章や表の上にも重ねられる） */
+  .float-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .fim { position: absolute; pointer-events: auto; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .fim img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+  .fim.sel { outline: 2px solid #2a6df4; }
+  .fim .rz { display: none; position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; background: #2a6df4; cursor: nwse-resize; touch-action: none; border-radius: 3px 0 0 0; }
+  .fim .xx { display: none; position: absolute; top: -2px; right: -2px; width: 26px; height: 26px; background: #cc2200; color: #fff; text-align: center; line-height: 26px; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 0 0 0 3px; }
+  .fim.sel .rz, .fim.sel .xx { display: block; }
 
   @media screen and (max-width: 640px) {
     :where(body:not(.pdf-capture)) .sheet { padding: 1.2rem 0.8rem 1.6rem; }
@@ -111,7 +119,8 @@
   .pdf-capture col.c-rs { display: none; }
   .pdf-capture .toolbar, .pdf-capture .adds, .pdf-capture .hint, .pdf-capture .blk-bar, .pdf-capture tr.align-row, .pdf-capture td.rowsel, .pdf-capture .area-grip, .pdf-capture .im .rz, .pdf-capture .im .xx, .pdf-capture .empty-hint { display: none !important; }
   .pdf-capture .img-area { border: none; background: none; }
-  .pdf-capture .im.sel { outline: none; }
+  .pdf-capture .im.sel, .pdf-capture .fim.sel { outline: none; }
+  .pdf-capture .fim .rz, .pdf-capture .fim .xx { display: none !important; }
   .pdf-capture table.tbl td.sel { box-shadow: none; }
   .pdf-capture .head-meta input { border-bottom: none; }
   .pdf-capture .optchk, .pdf-capture.no-author .au, .pdf-capture.no-date .dt { display: none; }
@@ -122,7 +131,8 @@
     col.c-rs { display: none; }
     .toolbar, .adds, .hint, .blk-bar, tr.align-row, td.rowsel, .area-grip, .im .rz, .im .xx, .empty-hint { display: none !important; }
     .img-area { border: none; background: none; }
-    .im.sel { outline: none; }
+    .im.sel, .fim.sel { outline: none; }
+    .fim .rz, .fim .xx { display: none !important; }
     table.tbl td.sel { box-shadow: none; }
     .sheet { width: 100%; border: none; padding: 0; }
     .head-meta input { border-bottom: none; }
@@ -143,7 +153,7 @@
     <button type="button" class="secondary" id="btn-save-only">保存のみ</button>
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
-  <p class="hint">下のボタンで「見出し・文章・表・画像」を好きな順に追加できます。各ブロックの↑↓で順番を入れ替え、×で削除。PDFは内容が長い場合、自動で複数ページになります。文章の一部だけ太字・下線にしたいときは、その文字をなぞって選んでから「太字」「下線」を押してください。表の列の幅は、表の上にある青い線を左右にドラッグして変えられます。マスに入りきらない文字は、自動で小さくして1行に収めます。</p>
+  <p class="hint">下のボタンで「見出し・文章・表・画像」を好きな順に追加できます。各ブロックの↑↓で順番を入れ替え、×で削除。PDFは内容が長い場合、自動で複数ページになります。「＋ 画像」で入れた画像は、紙のどこにでもドラッグで動かせます（文章や表の上にも重ねられます。右下の青い角で大きさ、赤い×で削除）。文章の一部だけ太字・下線にしたいときは、その文字をなぞって選んでから「太字」「下線」を押してください。表の列の幅は、表の上にある青い線を左右にドラッグして変えられます。マスに入りきらない文字は、自動で小さくして1行に収めます。</p>
 
   <div class="sheet" id="sheet">
     <div class="blk head" id="head">
@@ -156,13 +166,15 @@
       </div>
     </div>
     <div id="blocks"></div>
+    <div id="float-spacer"></div>
+    <div class="float-layer" id="float-layer"></div>
   </div>
 
   <div class="adds">
     <button type="button" data-add="heading">＋ 見出し</button>
     <button type="button" data-add="text">＋ 文章</button>
     <button type="button" data-add="table">＋ 表</button>
-    <button type="button" data-add="image">＋ 画像</button>
+    <button type="button" data-add="image">＋ 画像（どこにでも置ける）</button>
   </div>
   <input type="file" id="f-img" accept="image/*,.heic,.heif" multiple>
 
@@ -178,6 +190,11 @@
   var activeArea = null;   // image block that receives pasted pictures
   var pendingArea = null;  // image block waiting for the file chooser
   var selImg = null;       // { b, i } currently selected picture
+  // 紙のどこにでも置ける画像。x・w は本文の幅に対する割合、a はそばにあるブロック（'head' はタイトル）、
+  // dy はそのブロックの上端からの距離（本文の幅に対する割合）。スマホ・PC・PDFで文章の折り返しが変わっても、そばのブロックについて動く
+  var floats = [];
+  var selFloat = -1;
+  var floatLayer = document.getElementById('float-layer'), floatSpacer = document.getElementById('float-spacer');
 
   function todayISO() {
     var d = new Date();
@@ -194,7 +211,7 @@
     if (type === 'heading') blocks.push({ type: 'heading', text: '' });
     else if (type === 'text') blocks.push({ type: 'text', text: '', fs: 1 });
     else if (type === 'table') blocks.push(newTable(4, 3));
-    else if (type === 'image') { pendingArea = 'new'; document.getElementById('f-img').click(); return; }  // 「＋ 画像」は毎回新しい画像ブロックを作る
+    else if (type === 'image') { pendingArea = 'float'; document.getElementById('f-img').click(); return; }  // 「＋ 画像」は紙のどこにでも置ける画像として入れる
     renderBlocks(); saveDraft();
     var last = blocksEl.lastElementChild;
     if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -203,8 +220,10 @@
   // ---- image areas: pictures can be dragged anywhere inside the frame and resized with the corner handle.
   // x, w are fractions of the frame width; y and the frame height h are fractions of the frame width too,
   // so the layout stays identical on a phone, a PC and in the PDF.
+  function bidOf(b) { if (!b.bid) b.bid = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return b.bid; }
   function normalizeBlocks(list) {
     list.forEach(function (b) {
+      bidOf(b);
       if (b.type === 'image' && !b.imgs) {
         var w = { s1: 0.33, s2: 0.6, s3: 1 }[b.size] || 0.6;
         b.imgs = b.src ? [{ src: b.src, x: 0, y: 0, w: w, ar: 0.75 }] : [];
@@ -241,7 +260,8 @@
 
   function selectImg(b, i) {
     selImg = b ? { b: b, i: i } : null;
-    document.querySelectorAll('.im.sel').forEach(function (e) { e.classList.remove('sel'); });
+    document.querySelectorAll('.im.sel, .fim.sel').forEach(function (e) { e.classList.remove('sel'); });
+    selFloat = -1;
     if (!b) return;
     var idx = blocks.indexOf(b);
     var area = blocksEl.children[idx] && blocksEl.children[idx].querySelector('.img-area');
@@ -324,6 +344,115 @@
         layoutAreas();
       }, saveDraft);
     });
+  }
+
+  /* ---- 紙のどこにでも置ける画像 ---- */
+  function floatGeo() { return { W: blocksEl.clientWidth, L: blocksEl.offsetLeft, H0: document.getElementById('head').offsetTop }; }
+  function anchorEl(a) {
+    if (a === 'head') return document.getElementById('head');
+    var i = -1; blocks.forEach(function (b, k) { if (b.bid === a) i = k; });
+    return i >= 0 ? blocksEl.children[i] : null;
+  }
+  // ブロックの「中身」の上端（ボタンの列や表の位置選びの行はPDFでは消えるので、その下から測る）
+  function contentTop(el) {
+    var c = el.children[1], t = el.offsetTop;
+    if (el.id === 'head' || !c) return t;
+    t += c.offsetTop;
+    var ar = c.tagName === 'TABLE' && c.querySelector('tr.align-row');
+    if (ar && ar.offsetHeight) t += ar.offsetHeight;
+    return t;
+  }
+  function floatTop(f, g) {
+    var el = f.a ? anchorEl(f.a) : null;
+    return el ? contentTop(el) + f.dy * g.W : g.H0 + (f.ty || 0) * g.W;
+  }
+  // 画像の上端の位置から、そのすぐ上（または同じ高さ）にあるブロックを「そば」として覚え直す
+  function reanchor(f, top, g) {
+    var a = 'head', at = g.H0;
+    blocks.forEach(function (b, k) { var el = blocksEl.children[k]; if (el && el.offsetTop <= top + 1) { a = bidOf(b); at = contentTop(el); } });
+    f.a = a; f.dy = (top - at) / g.W; f.ty = (top - g.H0) / g.W;
+  }
+  function layoutFloats() {
+    var g = floatGeo(); if (!g.W) return;
+    floatSpacer.style.height = '0px';
+    var contentBottom = floatSpacer.offsetTop, maxB = 0;
+    Array.prototype.forEach.call(floatLayer.children, function (el) {
+      var f = floats[+el.dataset.i]; if (!f) return;
+      var top = floatTop(f, g);
+      f.ty = (top - g.H0) / g.W;
+      el.style.left = Math.round(g.L + f.x * g.W) + 'px';
+      el.style.top = Math.round(top) + 'px';
+      el.style.width = Math.round(f.w * g.W) + 'px';
+      maxB = Math.max(maxB, top + f.w * g.W * (f.ar || 0.75));
+    });
+    floatSpacer.style.height = Math.max(0, Math.ceil(maxB - contentBottom)) + 'px';   // 画像が下にはみ出す分だけ紙をのばす
+  }
+  function selectFloat(i) {
+    selectImg(null);
+    selFloat = i;
+    var el = floatLayer.querySelector('.fim[data-i="' + i + '"]');
+    if (el) el.classList.add('sel');
+  }
+  function renderFloats() {
+    floatLayer.innerHTML = '';
+    floats.forEach(function (f, i) {
+      var el = document.createElement('div'); el.className = 'fim'; el.dataset.i = i;
+      var img = document.createElement('img'); img.src = f.src; el.appendChild(img);
+      img.addEventListener('load', function () {
+        var ar = img.naturalHeight / img.naturalWidth;
+        if (ar && Math.abs((f.ar || 0) - ar) > 0.001) { f.ar = ar; layoutFloats(); }
+      });
+      var rz = document.createElement('div'); rz.className = 'rz';
+      var xx = document.createElement('div'); xx.className = 'xx'; xx.textContent = '×';
+      el.appendChild(rz); el.appendChild(xx);
+      if (selFloat === i) el.classList.add('sel');
+      xx.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      xx.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!confirm('この画像を削除しますか？')) return;
+        floats.splice(i, 1); selFloat = -1; renderFloats(); saveDraft();
+      });
+      el.addEventListener('pointerdown', function (e) {
+        if (e.target === rz || e.target === xx) return;
+        selectFloat(i);
+        var g = floatGeo(), x0 = f.x, t0 = floatTop(f, g);
+        dragTracker(e, function (dx, dy) {
+          f.x = Math.min(Math.max(0, x0 + dx / g.W), Math.max(0, 1 - f.w));
+          var t = Math.max(g.H0, t0 + dy);
+          f.a = null; f.ty = (t - g.H0) / g.W;
+          layoutFloats();
+        }, function () { reanchor(f, floatTop(f, g), g); saveDraft(); });
+      });
+      rz.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        selectFloat(i);
+        var g = floatGeo(), w0 = f.w;
+        dragTracker(e, function (dx) {
+          f.w = Math.min(Math.max(0.06, w0 + dx / g.W), 1 - f.x);
+          layoutFloats();
+        }, saveDraft);
+      });
+      floatLayer.appendChild(el);
+    });
+    layoutFloats();
+  }
+  // 画像の外を押したら選択を外す
+  document.addEventListener('pointerdown', function (e) { if (selFloat >= 0 && !e.target.closest('.fim')) { selFloat = -1; document.querySelectorAll('.fim.sel').forEach(function (x) { x.classList.remove('sel'); }); } });
+  window.addEventListener('resize', layoutFloats);
+  document.addEventListener('input', function () { layoutFloats(); });
+  window.addEventListener('beforeprint', layoutFloats);
+  window.addEventListener('afterprint', layoutFloats);
+  // 新しい画像は、いま画面に見えている所の真ん中あたりに置く
+  function addFloat(src, ar, n) {
+    var g = floatGeo(), w = 0.5, h = w * g.W * ar;
+    var sr = document.getElementById('sheet').getBoundingClientRect();
+    var top = Math.max(g.H0, window.innerHeight / 2 - sr.top - h / 2) + n * 0.04 * g.W;
+    var f = { src: src, ar: ar, w: w, x: Math.min(0.25 + n * 0.04, 1 - w) };
+    reanchor(f, top, g);
+    floats.push(f);
+    selFloat = floats.length - 1;
+    selImg = null;
+    renderFloats();
   }
 
   function grow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
@@ -783,10 +912,11 @@
     fitTables();
     paintSel();
     layoutAreas();
+    renderFloats();
   }
 
   function snapshot() {
-    return { id: currentId, title: document.getElementById('f-title').value, date: document.getElementById('f-date').value, author: document.getElementById('f-author').value, showAuthor: document.getElementById('opt-author').checked, showDate: document.getElementById('opt-date').checked, blocks: blocks };
+    return { id: currentId, title: document.getElementById('f-title').value, date: document.getElementById('f-date').value, author: document.getElementById('f-author').value, showAuthor: document.getElementById('opt-author').checked, showDate: document.getElementById('opt-date').checked, blocks: blocks, floats: floats };
   }
 
   function saveDraft() {
@@ -794,7 +924,7 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
     catch (e) {
       try {
-        s.blocks = s.blocks.filter(function (b) { return b.type !== 'image'; });
+        s.blocks = s.blocks.filter(function (b) { return b.type !== 'image'; }); s.floats = [];
         localStorage.setItem(STORE_KEY, JSON.stringify(s));
       } catch (e2) {}
     }
@@ -808,6 +938,7 @@
     document.body.classList.toggle('no-author', d.showAuthor === false);
     document.getElementById('opt-date').checked = d.showDate !== false;
     document.body.classList.toggle('no-date', d.showDate === false);
+    floats = (d.floats || []).map(function (f) { return JSON.parse(JSON.stringify(f)); }); selFloat = -1;
     blocks = normalizeBlocks((d.blocks || []).map(function (b) { return JSON.parse(JSON.stringify(b)); }));
     if (!blocks.length) blocks = [{ type: 'text', text: '', fs: 1 }];
     renderBlocks();
@@ -836,6 +967,7 @@
     });
   }
 
+  var floatBatch = 0;   // まとめて選んだ画像は少しずつずらして置く
   async function addImageFile(file, target) {
     if (!file) return;
     var heic = isHeic(file);
@@ -867,6 +999,7 @@
     var ctx = c.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(im, 0, 0, c.width, c.height);
+    if (target === 'float' || (!target && !selImg)) { addFloat(c.toDataURL('image/jpeg', 0.85), c.height / c.width, floatBatch++); saveDraft(); return; }
     var blk = target || (activeArea && blocks.indexOf(activeArea) >= 0 ? activeArea : null);
     if (!blk) blk = { type: 'image', h: 0.5, imgs: [] };
     if (blocks.indexOf(blk) < 0) blocks.push(blk);   // 新しいブロックは、画像が入ったときに追加する
@@ -881,12 +1014,13 @@
     var target = pendingArea; pendingArea = null;
     if (target === 'new') target = { type: 'image', h: 0.5, imgs: [] };   // 選んだ写真はまとめてこの新しいブロックへ
     var files = Array.prototype.slice.call(e.target.files);
-    e.target.value = '';
+    e.target.value = ''; floatBatch = 0;
     for (var i = 0; i < files.length; i++) await addImageFile(files[i], target);  // 選んだ順に並べる
   });
   document.addEventListener('paste', function (e) {
     var items = (e.clipboardData && e.clipboardData.items) || [];
-    Array.prototype.forEach.call(items, function (it) { if (it.kind === 'file') addImageFile(it.getAsFile(), null); });
+    floatBatch = 0;
+    Array.prototype.forEach.call(items, function (it) { if (it.kind === 'file') addImageFile(it.getAsFile(), null); });   // 枠の中の画像を選んでいるときはその枠へ、それ以外は紙のどこにでも置ける画像に
   });
   document.querySelectorAll('[data-add]').forEach(function (b) {
     b.addEventListener('click', function () { addBlock(b.dataset.add); });
@@ -961,6 +1095,7 @@
         for (var j = 0; j < rec.blocks[i].imgs.length; j++) rec.blocks[i].imgs[j].src = await shrinkImage(rec.blocks[i].imgs[j].src, 900, 0.65);
       }
     }
+    for (var fi = 0; fi < (rec.floats || []).length; fi++) rec.floats[fi].src = await shrinkImage(rec.floats[fi].src, 900, 0.65);
     try {
       var res = await fetch(SYNC_API + '/paint?_=' + Date.now());
       if (!res.ok) throw new Error('load failed');
@@ -984,10 +1119,11 @@
     var top0 = sheet.getBoundingClientRect().top;
     var units = [];
     var head = document.getElementById('head');
-    [head].concat(Array.prototype.slice.call(blocksEl.children)).forEach(function (el) {
+    [head].concat(Array.prototype.slice.call(blocksEl.children), Array.prototype.slice.call(floatLayer.children)).forEach(function (el) {
       var r = el.getBoundingClientRect();
       units.push({ top: r.top - top0, bottom: r.bottom - top0 });
     });
+    units.sort(function (a, b) { return a.top - b.top; });   // 重ねた画像も、なるべくページの切れ目で切れないように
     var total = sheet.getBoundingClientRect().height;
     var pages = [], start = 0;
     units.forEach(function (u, i) {
@@ -1006,7 +1142,9 @@
     selectImg(null);
     layoutAreas();
     fitTables();   // PDFの幅で、表のマスの文字を1行に収め直す
+    layoutFloats();   // PDFの幅で、どこにでも置ける画像の位置を測り直す
     var swaps = swapFields();
+    layoutFloats();   // 入力欄を文字に置き換えると高さが少し変わるので、もう一度合わせる
     try {
       var sheet = document.getElementById('sheet');
       var pageW = 210, pageH = 297, margin = 8;
