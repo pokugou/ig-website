@@ -605,6 +605,7 @@ window.rod3d = {
     });
     new ResizeObserver(resize).observe(host); resize();
     this.ready = true;
+    { const ld = document.getElementById('rod-loading'); if (ld) ld.classList.add('done'); }
     this._t = { renderer, camera, controls, scene };   // used by the promo-video capture page
   },
   start() { if (!raf) raf = requestAnimationFrame(loop); resize(); },
