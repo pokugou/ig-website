@@ -44,9 +44,6 @@
 
   .head { display: grid; grid-template-columns: 1fr 17rem; gap: 1.2rem; align-items: end; }
   .head .title input { font-size: 1.9rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.1rem 0.2rem; }
-  .head .to { display: flex; align-items: baseline; gap: 0.3rem; font-size: 1.05rem; border-bottom: 1px solid var(--ink); margin-top: 0.4rem; max-width: 22rem; }
-  .head .to input { font-weight: 700; padding: 0.1rem 0.2rem; }
-  .head .to span { flex: none; }
   .head .meta { font-size: 0.85rem; }
   .head .meta .r { display: flex; gap: 0.6rem; align-items: baseline; border-bottom: 1px solid var(--line); padding: 0.15rem 0.1rem; min-height: 2.1rem; }
   .head .meta .k { color: var(--sub); white-space: nowrap; flex: none; font-size: 0.75rem; width: 4.8rem; }
@@ -154,7 +151,6 @@
     <div class="head">
       <div>
         <div class="title"><input type="text" id="f-title" value="在庫チェック表"></div>
-        <div class="to"><input type="text" id="f-to" placeholder="例：○○工場"><span>御中</span></div>
       </div>
       <div class="meta">
         <div class="r"><span class="k">作成日</span><input type="date" id="f-date"></div>
@@ -284,7 +280,7 @@
 
   /* ---------- 保存データ ---------- */
   function collect() {
-    var q = { id: currentId || ('sc-' + Date.now()), savedAt: new Date().toISOString(), title: $('f-title').value, to: $('f-to').value, date: $('f-date').value,
+    var q = { id: currentId || ('sc-' + Date.now()), savedAt: new Date().toISOString(), title: $('f-title').value, to: '', date: $('f-date').value,
       counted: $('f-counted').value, by: $('f-by').value, note: $('f-note').value, blanks: $('f-blanks').value, rows: readRows() };
     q[TAG] = true;
     return q;
@@ -292,7 +288,7 @@
   function populate(q) {
     currentId = q.id || null;
     $('f-title').value = q.title != null ? q.title : '在庫チェック表';
-    $('f-to').value = q.to || ''; $('f-date').value = q.date || todayIso();
+    $('f-date').value = q.date || todayIso();
     $('f-counted').value = q.counted || ''; $('f-by').value = q.by || '';
     $('f-note').value = q.note != null ? q.note : NOTE;
     $('f-blanks').value = q.blanks != null ? q.blanks : '5';
@@ -331,14 +327,14 @@
     list.forEach(function (r) {
       var n = (r.rows || []).filter(function (x) { return x.t !== 'h'; }).length;
       var it = document.createElement('div'); it.className = 'it';
-      it.innerHTML = '<a href="#">' + esc((r.to ? r.to + '　' : '') + (r.title || '在庫チェック表')) + '<span class="d">' + esc(slashDate(r.date)) + '・' + n + '品</span></a><button type="button">削除</button>';
+      it.innerHTML = '<a href="#">' + esc(r.title || '在庫チェック表') + '<span class="d">' + esc(slashDate(r.date)) + '・' + n + '品</span></a><button type="button">削除</button>';
       it.querySelector('a').addEventListener('click', function (e) {
         e.preventDefault();
-        if (!confirm('「' + (r.to || r.title || '在庫チェック表') + '」を開きますか？（いま書いている内容は、保存していなければ消えます）')) return;
+        if (!confirm('「' + (r.title || '在庫チェック表') + '」を開きますか？（いま書いている内容は、保存していなければ消えます）')) return;
         populate(r); saveDraft(); window.scrollTo(0, 0);
       });
       it.querySelector('button').addEventListener('click', async function () {
-        if (!confirm('「' + (r.to || r.title || '在庫チェック表') + '（' + slashDate(r.date) + '）」を一覧から削除しますか？')) return;
+        if (!confirm('「' + (r.title || '在庫チェック表') + '（' + slashDate(r.date) + '）」を一覧から削除しますか？')) return;
         try {
           var res = await fetch(SYNC_API + '/paint?_=' + Date.now()); if (!res.ok) throw 0;
           var all = await res.json();
@@ -446,7 +442,7 @@
         if (imgH > pageH - margin * 2) { imgH = pageH - margin * 2; imgW = imgH * c.width / c.height; }
         pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (pageW - imgW) / 2, margin, imgW, imgH);
       });
-      var t = (($('f-to').value.trim() || '') + ($('f-title').value.trim() || '在庫チェック表')).replace(/[\\/:*?"<>|]/g, '');
+      var t = ($('f-title').value.trim() || '在庫チェック表').replace(/[\\/:*?"<>|]/g, '');
       var name = ($('f-date').value || todayIso()).replace(/-/g, '') + t + '.pdf';
       if (win) { (window.openPdfIn ? openPdfIn(win, pdf, name) : (win.location.href = pdf.output('bloburl'))); } else if (!window.pdfMobile) { pdf.save(name); }
       if (window.showPdfDownload) showPdfDownload(pdf, name);
