@@ -82,6 +82,11 @@
   table.tbl tr.align-row select { width: 100%; font-family: inherit; font-size: 0.68rem; color: var(--sub); border: 1px solid var(--line2); background: #fafafa; padding: 0.15rem 0.1rem; }
   table.tbl td.rowsel { width: 1.9rem; border: none; background: transparent; text-align: center; vertical-align: middle; font-size: 0.68rem; color: var(--sub); cursor: pointer; user-select: none; -webkit-user-select: none; }
   table.tbl td.rowsel:hover { color: var(--ink); background: #eee; }
+  table.tbl tr:not(.align-row) td.rowsel { cursor: grab; touch-action: none; }
+  table.tbl tr:not(.align-row) td.rowsel .mv { display: block; font-size: 1rem; font-weight: 900; line-height: 1; color: var(--sub); }
+  table.tbl tr.row-dragging td textarea { background: #e8f0ff; }
+  .row-drop-line { position: fixed; height: 0; border-top: 3px solid var(--red); pointer-events: none; z-index: 50; display: none; }
+  .pdf-capture table.tbl td.rowsel .mv { display: none; }
   table.tbl tr.align-row td.rowsel { cursor: default; background: transparent; }
   table.tbl td.sel { box-shadow: inset 0 0 0 3px #2a6df4; }
   .al-btn.on { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; }
@@ -153,7 +158,7 @@
     <button type="button" class="secondary" id="btn-save-only">保存のみ</button>
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
-  <p class="hint">下のボタンで「見出し・文章・表・画像」を好きな順に追加できます。各ブロックの↑↓で順番を入れ替え、×で削除。PDFは内容が長い場合、自動で複数ページになります。「＋ 画像」で入れた画像は、紙のどこにでもドラッグで動かせます（文章や表の上にも重ねられます。右下の青い角で大きさ、赤い×で削除）。文章の一部だけ太字・下線にしたいときは、その文字をなぞって選んでから「太字」「下線」を押してください。表の列の幅は、表の上にある青い線を左右にドラッグして変えられます。マスに入りきらない文字は、自動で小さくして1行に収めます。</p>
+  <p class="hint">下のボタンで「見出し・文章・表・画像」を好きな順に追加できます。各ブロックの↑↓で順番を入れ替え、×で削除。PDFは内容が長い場合、自動で複数ページになります。「＋ 画像」で入れた画像は、紙のどこにでもドラッグで動かせます（文章や表の上にも重ねられます。右下の青い角で大きさ、赤い×で削除）。文章の一部だけ太字・下線にしたいときは、その文字をなぞって選んでから「太字」「下線」を押してください。表の列の幅は、表の上にある青い線を左右にドラッグして変えられます。マスに入りきらない文字は、自動で小さくして1行に収めます。表の行は、左の行番号（⇕）をつかんで上下にドラッグすると好きな位置へ動かせます（行番号を押して選び「行▲」「行▼」「行を一番上へ」「行を一番下へ」でも動かせます）。</p>
 
   <div class="sheet" id="sheet">
     <div class="blk head" id="head">
@@ -553,6 +558,74 @@
     else setSel(b, 0, index, b.rows.length - 1, index);
     renderBlocks(); saveDraft();
   }
+  // 行の移動：from1〜from2 の行を、元の並びで to 番目の行の前（to = 行数 なら一番下）へ。マスの設定（色・太字など）も一緒に動かす
+  function moveRows(b, from1, from2, to) {
+    var n = b.rows.length;
+    if (to >= from1 && to <= from2 + 1) return false;
+    var order = [], i;
+    for (i = 0; i < n; i++) if (i < from1 || i > from2) order.push(i);
+    var ins = order.indexOf(to); if (to >= n || ins < 0) ins = order.length;
+    var moving = []; for (i = from1; i <= from2; i++) moving.push(i);
+    order.splice.apply(order, [ins, 0].concat(moving));
+    var newOf = {}; order.forEach(function (old, p) { newOf[old] = p; });
+    b.rows = order.map(function (old) { return b.rows[old]; });
+    ['cal', 'fill', 'col', 'bld', 'und', 'va'].forEach(function (m) {
+      if (!b[m]) return;
+      var out = {};
+      Object.keys(b[m]).forEach(function (k) { var pp = k.split(','); out[newOf[+pp[0]] + ',' + pp[1]] = b[m][k]; });
+      b[m] = out;
+    });
+    setSel(b, ins, 0, ins + moving.length - 1, b.rows[0].length - 1);
+    renderBlocks(); saveDraft();
+    return true;
+  }
+  // 選んだ行をまとめて動かす（dir：-1 上へ1つ、1 下へ1つ、'top' 一番上、'bottom' 一番下）
+  function moveSelRows(b, dir) {
+    var g = insertNeedsSel(b); if (!g) return;
+    var n = b.rows.length;
+    if (dir === -1) { if (g.r1 > 0) moveRows(b, g.r1, g.r2, g.r1 - 1); }
+    else if (dir === 1) { if (g.r2 < n - 1) moveRows(b, g.r1, g.r2, g.r2 + 2); }
+    else if (dir === 'top') { var top = b.header && g.r1 > 0 ? 1 : 0; moveRows(b, g.r1, g.r2, top); }
+    else moveRows(b, g.r1, g.r2, n);
+  }
+  // 行番号をつかんで上下にドラッグすると、好きな位置へ移動（動かさずに離すと、その行を選ぶ）
+  var rowDropLine = null;
+  function startRowDrag(e, b, ri, tr, tbl) {
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    var td = e.currentTarget, startY = e.clientY, dragging = false, target = null, lastY = e.clientY, timer = null;
+    try { td.setPointerCapture(e.pointerId); } catch (er) {}
+    if (!rowDropLine) { rowDropLine = document.createElement('div'); rowDropLine.className = 'row-drop-line'; document.body.appendChild(rowDropLine); }
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tr:not(.align-row)'));
+    var multi = sel && sel.b === b && ri >= Math.min(sel.r1, sel.r2) && ri <= Math.max(sel.r1, sel.r2) && Math.min(sel.c1, sel.c2) === 0 && Math.max(sel.c1, sel.c2) === b.rows[0].length - 1;
+    var f1 = multi ? Math.min(sel.r1, sel.r2) : ri, f2 = multi ? Math.max(sel.r1, sel.r2) : ri;
+    function show(y) {
+      lastY = y;
+      target = rows.length;
+      for (var i = 0; i < rows.length; i++) { var r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { target = i; break; } }
+      var tr2 = tbl.getBoundingClientRect();
+      var top = target < rows.length ? rows[target].getBoundingClientRect().top : rows[rows.length - 1].getBoundingClientRect().bottom;
+      rowDropLine.style.left = tr2.left + 'px'; rowDropLine.style.width = tr2.width + 'px'; rowDropLine.style.top = (top - 1) + 'px'; rowDropLine.style.display = 'block';
+    }
+    function move(ev) {
+      if (!dragging && Math.abs(ev.clientY - startY) < 6) return;
+      if (!dragging) {
+        dragging = true;
+        for (var i = f1; i <= f2; i++) rows[i].classList.add('row-dragging');
+        timer = setInterval(function () { var h = window.innerHeight, d = lastY < 70 ? -14 : lastY > h - 70 ? 14 : 0; if (d) { window.scrollBy(0, d); show(lastY); } }, 30);
+      }
+      show(ev.clientY);
+    }
+    function end() {
+      clearInterval(timer);
+      td.removeEventListener('pointermove', move); td.removeEventListener('pointerup', end); td.removeEventListener('pointercancel', end);
+      if (rowDropLine) rowDropLine.style.display = 'none';
+      rows.forEach(function (r) { r.classList.remove('row-dragging'); });
+      if (!dragging) { if (document.activeElement) document.activeElement.blur(); setSel(b, ri, 0, ri, b.rows[0].length - 1); return; }
+      if (target != null) moveRows(b, f1, f2, target);
+    }
+    td.addEventListener('pointermove', move); td.addEventListener('pointerup', end); td.addEventListener('pointercancel', end);
+  }
   function insertNeedsSel(b) {
     if (sel && sel.b === b) return selRange(b);
     alert('先に、挿入したい位置のマス（または行番号）をクリックしてください。');
@@ -820,6 +893,10 @@
           ib.title = d[1] + '（マスや行番号を選んでから）';
           bar.appendChild(ib);
         });
+        [['行▲', '選んだ行を1つ上へ', -1], ['行▼', '選んだ行を1つ下へ', 1], ['行を一番上へ', '選んだ行を一番上へ（1行目が見出しのときは見出しのすぐ下）', 'top'], ['行を一番下へ', '選んだ行を一番下へ', 'bottom']].forEach(function (d) {
+          var mb = barBtn(d[0], function () { moveSelRows(b, d[2]); }, 'al-btn'); mb.title = d[1] + '（行番号を押して選んでから。行番号をつかんで上下にドラッグしても動かせます）';
+          bar.appendChild(mb);
+        });
         bar.appendChild(barBtn('＋行', function () { b.rows.push(b.rows[0].map(function () { return ''; })); renderBlocks(); saveDraft(); }));
         bar.appendChild(barBtn('−行', function () { if (b.rows.length > 1) { b.rows.pop(); if (b.cal) Object.keys(b.cal).forEach(function (k) { if (+k.split(',')[0] >= b.rows.length) delete b.cal[k]; }); if (b.fill) Object.keys(b.fill).forEach(function (k) { if (+k.split(',')[0] >= b.rows.length) delete b.fill[k]; }); ['col', 'bld', 'und', 'va'].forEach(function (m) { if (b[m]) Object.keys(b[m]).forEach(function (k) { if (+k.split(',')[0] >= b.rows.length) delete b[m][k]; }); }); sel = null; renderBlocks(); saveDraft(); } }));
         var eq = barBtn('列幅をそろえる', function () { delete b.cw; renderBlocks(); saveDraft(); }, 'al-btn'); eq.title = '列の幅をすべて同じに戻す（列幅は表の上の青い線をドラッグで変更）';
@@ -874,8 +951,9 @@
         b.rows.forEach(function (r, ri) {
           var tr = document.createElement('tr');
           if (ri === 0) tr.className = 'hrow';
-          var rs = document.createElement('td'); rs.className = 'rowsel'; rs.textContent = ri + 1; rs.title = 'クリックで行を選択';
-          rs.addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); setSel(b, ri, 0, ri, r.length - 1); });
+          var rs = document.createElement('td'); rs.className = 'rowsel'; rs.textContent = ri + 1; rs.title = 'クリックで行を選択／上下にドラッグで行を移動';
+          var mv = document.createElement('span'); mv.className = 'mv'; mv.textContent = '⇕'; rs.appendChild(mv);
+          rs.addEventListener('pointerdown', function (e) { startRowDrag(e, b, ri, tr, tbl); });
           tr.appendChild(rs);
           r.forEach(function (cell, ci) {
             var td = document.createElement('td'); td.dataset.r = ri; td.dataset.c = ci;
