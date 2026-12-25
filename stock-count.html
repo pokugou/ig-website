@@ -128,7 +128,7 @@
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
   <div class="hint">
-    パーツを並べて、印刷して工場に渡す在庫チェック表です。「在庫数」と「備考」の欄は空けておけば、手書きで記入できる空欄になります。
+    パーツを並べて、印刷して工場に渡す在庫チェック表です。「在庫数」と「備考」の欄は空けておけば、手書きで記入できる空欄になります。品名・品番が空の行も、そのまま手書き用の空いた行として印刷されます。
     エクセルで品名の列をコピーして品名・品番の欄に貼り付けると、まとめて行が入ります。
     <span class="editing-badge" id="editing-badge">✎ 保存済みを編集中（保存すると上書きされます）</span>
   </div>
@@ -160,7 +160,6 @@
       <button type="button" id="btn-add-hd">＋ 見出しの行（ガイド・リールシートなど）</button>
     </div>
     <div class="opts">
-      表の最後に手書き用の空き行を <input type="text" id="f-blanks" inputmode="numeric"> 行つける
       <button type="button" id="btn-clear-qty">在庫数・備考を空にする</button>
     </div>
   </div>
@@ -232,17 +231,11 @@
     rowsEl.insertBefore(tr, ref || null);
     return tr;
   }
-  function blanksCount() { var n = parseInt(toHalf($('f-blanks').value), 10); return isNaN(n) ? 0 : Math.max(0, Math.min(n, 60)); }
   function refresh() {
     // 番号（見出しの行は数えない）と、最後の空き行
     var i = 0;
     rowsEl.querySelectorAll('tr.it').forEach(function (tr) { tr.querySelector('.c-no').textContent = ++i; });
     rowsEl.querySelectorAll('tr.blank').forEach(function (tr) { tr.remove(); });
-    for (var b = 0; b < blanksCount(); b++) {
-      var tr = document.createElement('tr'); tr.className = 'blank';
-      tr.innerHTML = '<td class="c-no">' + (i + b + 1) + '</td><td></td><td></td><td></td><td class="c-ctl"></td>';
-      rowsEl.appendChild(tr);
-    }
   }
   function readRows() {
     var out = [];
@@ -254,7 +247,6 @@
   }
   $('btn-add').addEventListener('click', function () { addRow({}).querySelector('.f-name').focus(); refresh(); saveDraft(); });
   $('btn-add-hd').addEventListener('click', function () { addRow({ t: 'h' }).querySelector('.f-name').focus(); refresh(); saveDraft(); });
-  $('f-blanks').addEventListener('input', refresh);
   $('btn-clear-qty').addEventListener('click', function () {
     if (!confirm('在庫数と備考を全部空にしますか？（品名などはそのまま残ります）')) return;
     rowsEl.querySelectorAll('.f-qty, .f-memo').forEach(function (e) { e.value = ''; });
@@ -265,7 +257,7 @@
   /* ---------- 保存データ ---------- */
   function collect() {
     var q = { id: currentId || ('sc-' + Date.now()), savedAt: new Date().toISOString(), title: $('f-title').value, to: '', date: $('f-date').value,
-      counted: $('f-counted').value, by: $('f-by').value, blanks: $('f-blanks').value, rows: readRows() };
+      counted: $('f-counted').value, by: $('f-by').value, rows: readRows() };
     q[TAG] = true;
     return q;
   }
@@ -274,9 +266,12 @@
     $('f-title').value = q.title != null ? q.title : '在庫チェック表';
     $('f-date').value = q.date || todayIso();
     $('f-counted').value = q.counted || ''; $('f-by').value = q.by || '';
-    $('f-blanks').value = q.blanks != null ? q.blanks : '5';
     rowsEl.innerHTML = '';
-    (q.rows && q.rows.length ? q.rows : [{}, {}, {}]).forEach(function (d) { rowsEl.appendChild(makeRow(d)); });
+    var list = (q.rows && q.rows.length ? q.rows.slice() : []);
+    // 前の形の「手書き用の空き行」は、入力できる空の行にする。新しい表は空の行10行から
+    var extra = q.rows && q.rows.length ? (parseInt(q.blanks, 10) || 0) : 10;
+    for (var k = 0; k < extra; k++) list.push({});
+    list.forEach(function (d) { rowsEl.appendChild(makeRow(d)); });
     document.body.classList.toggle('editing', !!currentId);
     refresh();
   }
