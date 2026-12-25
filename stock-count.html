@@ -58,7 +58,7 @@
   table.items .c-qty { width: 9rem; }
   table.items .c-qty input { text-align: right; font-weight: 700; font-size: 1.05rem; }
   table.items .c-memo { width: 15rem; }
-  table.items .c-ctl { width: 5.6rem; border: none; padding-left: 0.3rem; white-space: nowrap; }
+  table.items .c-ctl { width: 7.4rem; border: none; padding-left: 0.3rem; white-space: nowrap; }
   table.items th.c-ctl { background: none; border: none; }
   .c-ctl button { font-family: inherit; font-size: 0.72rem; width: 1.7rem; height: 1.7rem; border: 1px solid var(--line2); background: #fff; color: var(--sub); cursor: pointer; }
   .c-ctl button:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
@@ -128,7 +128,7 @@
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
   <div class="hint">
-    パーツを並べて、印刷して工場に渡す在庫チェック表です。「在庫数」と「備考」の欄は空けておけば、手書きで記入できる空欄になります。品名・品番が空の行も、そのまま手書き用の空いた行として印刷されます。
+    パーツを並べて、印刷して工場に渡す在庫チェック表です。「在庫数」と「備考」の欄は空けておけば、手書きで記入できる空欄になります。品名・品番が空の行も、そのまま手書き用の空いた行として印刷されます。行の右の「＋」で、その下に行を入れられます。
     エクセルで品名の列をコピーして品名・品番の欄に貼り付けると、まとめて行が入ります。
     <span class="editing-badge" id="editing-badge">✎ 保存済みを編集中（保存すると上書きされます）</span>
   </div>
@@ -182,7 +182,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* ---------- 行 ---------- */
-  var CTL = '<td class="c-ctl"><button type="button" class="up" title="上へ">▲</button><button type="button" class="dn" title="下へ">▼</button><button type="button" class="del" title="この行を消す">✕</button></td>';
+  var CTL = '<td class="c-ctl"><button type="button" class="up" title="上へ">▲</button><button type="button" class="dn" title="下へ">▼</button><button type="button" class="ins" title="この下に行を入れる">＋</button><button type="button" class="del" title="この行を消す">✕</button></td>';
   function makeRow(d) {
     d = d || {};
     var tr = document.createElement('tr');
@@ -202,6 +202,7 @@
     }
     tr.querySelector('.up').addEventListener('click', function () { var p = tr.previousElementSibling; while (p && p.classList.contains('blank')) p = p.previousElementSibling; if (p) { rowsEl.insertBefore(tr, p); refresh(); saveDraft(); } });
     tr.querySelector('.dn').addEventListener('click', function () { var n = tr.nextElementSibling; if (n && !n.classList.contains('blank')) { rowsEl.insertBefore(n, tr); refresh(); saveDraft(); } });
+    tr.querySelector('.ins').addEventListener('click', function () { var n = makeRow({}); rowsEl.insertBefore(n, tr.nextSibling); refresh(); saveDraft(); n.querySelector('.f-name').focus(); });
     tr.querySelector('.del').addEventListener('click', function () { tr.remove(); if (!rowsEl.querySelector('tr.it, tr.hd')) addRow({}); refresh(); saveDraft(); });
     // エクセルからのまとめ貼り付け（行は改行、列はタブで区切る）
     tr.querySelector('.f-name').addEventListener('paste', function (e) {
