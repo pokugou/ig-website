@@ -52,7 +52,15 @@
   .sel-bar button:not(:disabled):hover { background: var(--red); color: #fff; }
   tr.picked td textarea { background: #fdecea; }
   .ctl-cell { position: relative; border: none !important; width: 0; }
-  .ctl-cell .box { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: 22px 22px; gap: 2px; }
+  .ctl-cell .box { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: 22px 22px 20px; gap: 2px; }
+  .ctl-cell .drag { grid-column: 3; grid-row: 1 / 3; height: auto; cursor: grab; touch-action: none; font-size: 1.15rem; font-weight: 900; color: var(--ink); }
+  tr.dragging td textarea { background: #e8f0ff; }
+  .drop-line { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid var(--red); pointer-events: none; z-index: 5; display: none; }
+  .sel-bar { flex-wrap: wrap; }
+  .sel-bar button { white-space: nowrap; }
+  .sel-bar .sp { flex: 1; }
+  .sel-bar button.sort { border-color: var(--ink); color: var(--ink); }
+  .sel-bar button.sort:not(:disabled):hover { background: var(--ink); color: #fff; }
   .ctl-cell button { font-family: inherit; width: 22px; height: 20px; font-size: 0.8rem; font-weight: 700; border: 1px solid var(--line); background: #fff; color: var(--sub); cursor: pointer; line-height: 1; padding: 0; }
   .ctl-cell button:hover { color: #fff; background: var(--ink); border-color: var(--ink); }
   .ctl-cell button.del:hover { background: var(--red); border-color: var(--red); }
@@ -73,7 +81,8 @@
     :where(body:not(.pdf-capture)) table.dl th { font-size: 0.78rem; padding: 0.5rem 0.1rem; }
     :where(body:not(.pdf-capture)) table.dl td textarea { font-size: 0.82rem; padding: 0.4rem 0.15rem; }
     :where(body:not(.pdf-capture)) .ctl-cell .box { left: 2px; }
-    :where(body:not(.pdf-capture)) .sheet { padding-right: 2.9rem; padding-left: 1.9rem; }
+    :where(body:not(.pdf-capture)) .sheet { padding-right: 4.3rem; padding-left: 1.9rem; }
+    :where(body:not(.pdf-capture)) .sel-bar { flex-wrap: wrap; gap: 0.4rem; }
   }
 
   .pdf-capture .toolbar, .pdf-capture .link-bar, .pdf-capture .hint, .pdf-capture .editing-badge, .pdf-capture .add-row, .pdf-capture .ctl-cell, .pdf-capture .sel-cell, .pdf-capture .sel-bar { display: none !important; }
@@ -111,7 +120,7 @@
     <button type="button" id="btn-save">PDFとして保存</button>
   </div>
   <div class="editing-badge" id="editing-badge">✎ 保存済みの納期希望リストを編集中（保存すると上書きされます。別の記録として残すときは「＋新しく保存」）</div>
-  <p class="hint">各マスにそのまま入力できます（↑↓←→キーで移動）。行の左の「＋」で下に行を足し、「×」で削除します。PDFはなるべくA4 1枚に収まるよう、行が多いときは文字や行間を自動で小さくします。それでも入らないほど多いときは、複数ページになり各ページに見出しが付きます。</p>
+  <p class="hint">各マスにそのまま入力できます（↑↓←→キーで移動）。行の右の「＋」で下に行を足し、「×」で削除します。行の右の「⇕」をつかんで上下に動かすと、離れた場所へも一気に移動できます。「出荷希望日順に並べる」で、早い順に並び替えます（日付が読めない「納期確認」などは下にまとめます）。PDFはなるべくA4 1枚に収まるよう、行が多いときは文字や行間を自動で小さくします。それでも入らないほど多いときは、複数ページになり各ページに見出しが付きます。</p>
 
   <div class="link-bar" id="link-bar">
     <b>🔗 生産スケジュールと連動</b>
@@ -128,12 +137,13 @@
         <label>作成者<input type="text" class="author" id="f-author" value="石谷 豪"></label>
       </div>
     </div>
-    <div class="sel-bar"><button type="button" id="btn-del-sel" disabled>選択した行を削除</button><span id="sel-count">左のチェックで行を選べます</span></div>
+    <div class="sel-bar"><button type="button" id="btn-del-sel" disabled>選択した行を削除</button><button type="button" class="sort" id="btn-sel-top" disabled>選んだ行を一番上へ</button><button type="button" class="sort" id="btn-sel-bottom" disabled>選んだ行を一番下へ</button><span id="sel-count">左のチェックで行を選べます</span><span class="sp"></span><button type="button" class="sort" id="btn-sort">出荷希望日順に並べる</button><button type="button" class="sort" id="btn-unsort" style="display:none">並べる前に戻す</button></div>
     <div class="tbl-wrap">
       <table class="dl" id="dl">
         <thead><tr><th class="sel-cell"><input type="checkbox" id="sel-all" title="すべて選ぶ"></th><th>顧客名</th><th>アイテム</th><th>本数</th><th>出荷希望日</th><th>返答納期</th><th>備考</th><th class="ctl-cell"></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+      <div class="drop-line" id="drop-line"></div>
     </div>
     <div class="add-row"><button type="button" id="btn-add">＋ 行を追加（一番下）</button></div>
   </div>
@@ -172,7 +182,7 @@
   // チェックした行をまとめて削除
   function updateSel() {
     var boxes = rowsEl.querySelectorAll('input.sel'), n = rowsEl.querySelectorAll('input.sel:checked').length;
-    $('btn-del-sel').disabled = !n;
+    $('btn-del-sel').disabled = !n; $('btn-sel-top').disabled = !n; $('btn-sel-bottom').disabled = !n;
     $('btn-del-sel').textContent = n ? '選択した' + n + '行を削除' : '選択した行を削除';
     $('sel-count').textContent = n ? '' : '左のチェックで行を選べます';
     $('sel-all').checked = boxes.length > 0 && n === boxes.length;
@@ -213,15 +223,124 @@
     var del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.title = 'この行を削除';
     del.addEventListener('click', function () { if (rowsEl.children.length <= 1) { tr.querySelectorAll('textarea').forEach(function (t) { t.value = ''; grow(t); }); } else { tr.remove(); } updateSel(); saveDraft(); });
     var up = document.createElement('button'); up.type = 'button'; up.textContent = '▲'; up.title = 'この行を上へ';
-    up.addEventListener('click', function () { var p = tr.previousElementSibling; if (p) { rowsEl.insertBefore(tr, p); saveDraft(); } });
+    up.addEventListener('click', function () { var p = tr.previousElementSibling; if (p) { rowsEl.insertBefore(tr, p); clearUnsort(); saveDraft(); } });
     var dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '▼'; dn.title = 'この行を下へ';
-    dn.addEventListener('click', function () { var n = tr.nextElementSibling; if (n) { rowsEl.insertBefore(n, tr); saveDraft(); } });
-    box.appendChild(up); box.appendChild(ins); box.appendChild(dn); box.appendChild(del); ctl.appendChild(box); tr.appendChild(ctl);
+    dn.addEventListener('click', function () { var n = tr.nextElementSibling; if (n) { rowsEl.insertBefore(n, tr); clearUnsort(); saveDraft(); } });
+    var drag = document.createElement('button'); drag.type = 'button'; drag.className = 'drag'; drag.textContent = '⇕'; drag.title = 'つかんで上下に動かすと、好きな位置へ移動';
+    drag.addEventListener('pointerdown', function (e) { startDrag(e, tr, drag); });
+    box.appendChild(up); box.appendChild(ins); box.appendChild(drag); box.appendChild(dn); box.appendChild(del); ctl.appendChild(box); tr.appendChild(ctl);
     if (sid) { var lk = document.createElement('span'); lk.className = 'lnk'; lk.textContent = '🔗'; lk.title = '生産スケジュールと連動している行'; ctl.appendChild(lk); }
     if (afterTr && afterTr.parentNode === rowsEl) rowsEl.insertBefore(tr, afterTr.nextSibling); else rowsEl.appendChild(tr);
     tr.querySelectorAll('textarea').forEach(grow);
     return tr;
   }
+
+  /* ---------- 行を大きく動かす（⇕をつかんでドラッグ） ---------- */
+  var dropLine = $('drop-line');
+  function dropTarget(y) {
+    // 指の位置より下にある最初の行の前に入れる（なければ一番下）
+    var rows = Array.prototype.slice.call(rowsEl.children);
+    for (var i = 0; i < rows.length; i++) { var r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) return rows[i]; }
+    return null;
+  }
+  function startDrag(e, tr, handle) {
+    e.preventDefault();
+    try { handle.setPointerCapture(e.pointerId); } catch (er) {}
+    tr.classList.add('dragging');
+    var wrap = rowsEl.closest('.tbl-wrap'), target = undefined, scrollTimer = null, lastY = e.clientY;
+    function show(y) {
+      lastY = y;
+      target = dropTarget(y);
+      var wr = wrap.getBoundingClientRect();
+      var top = target ? target.getBoundingClientRect().top : rowsEl.getBoundingClientRect().bottom;
+      dropLine.style.top = (top - wr.top - 1) + 'px'; dropLine.style.display = 'block';
+    }
+    // 画面の端までつかんで行くと自動でスクロール
+    scrollTimer = setInterval(function () {
+      var h = window.innerHeight, d = lastY < 70 ? -14 : lastY > h - 70 ? 14 : 0;
+      if (d) { window.scrollBy(0, d); show(lastY); }
+    }, 30);
+    function move(ev) { show(ev.clientY); }
+    function end() {
+      clearInterval(scrollTimer);
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', end); handle.removeEventListener('pointercancel', end);
+      dropLine.style.display = 'none'; tr.classList.remove('dragging');
+      if (target !== undefined && target !== tr && target !== tr.nextElementSibling) { rowsEl.insertBefore(tr, target); clearUnsort(); saveDraft(); }
+    }
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- 選んだ行を一番上・一番下へ ---------- */
+  function pickedRows() { return Array.prototype.map.call(rowsEl.querySelectorAll('input.sel:checked'), function (b) { return b.closest('tr'); }); }
+  $('btn-sel-top').addEventListener('click', function () {
+    var p = pickedRows(); if (!p.length) return;
+    var first = rowsEl.firstChild;
+    p.forEach(function (tr) { rowsEl.insertBefore(tr, first); });
+    clearUnsort(); saveDraft(); window.scrollTo(0, rowsEl.getBoundingClientRect().top + window.scrollY - 120);
+  });
+  $('btn-sel-bottom').addEventListener('click', function () {
+    var p = pickedRows(); if (!p.length) return;
+    // 空の行より上（入力のある行のいちばん後ろ）へ
+    var rows = Array.prototype.slice.call(rowsEl.children).filter(function (tr) { return p.indexOf(tr) < 0; });
+    var lastFilled = null; rows.forEach(function (tr) { if (!isEmptyRow(tr)) lastFilled = tr; });
+    var ref = lastFilled ? lastFilled.nextSibling : rowsEl.firstChild;
+    p.forEach(function (tr) { rowsEl.insertBefore(tr, ref); });
+    clearUnsort(); saveDraft();
+  });
+
+  /* ---------- 出荷希望日順に並べる ---------- */
+  function isEmptyRow(tr) { return !Array.prototype.some.call(tr.querySelectorAll('td:not(.ctl-cell) textarea'), function (t) { return t.value.trim(); }); }
+  // 「2026/9/14」「12月10日」「12月中旬」「11月末」「年内」「年明け」「最短」などを日付の目安（数字）にする。読めないものは null
+  function shipKey(text, baseIso) {
+    var t = String(text || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[／]/g, '/').trim();
+    if (!t) return null;
+    var b = (baseIso || todayIso()).split('-').map(Number), by = b[0], bm = b[1];
+    function key(y, m, d) { return y * 10000 + m * 100 + d; }
+    function yearFor(m) { return m < bm - 3 ? by + 1 : (m > bm + 8 ? by - 1 : by); }   // 年が書いてないときは、リストの日付に近い年
+    if (/最短|至急|大至急|ASAP|すぐ/i.test(t)) return 0;
+    var m;
+    if ((m = t.match(/(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/))) return key(+m[1], +m[2], +m[3]);
+    if ((m = t.match(/(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*月?/)) && +m[2] >= 1 && +m[2] <= 12) return key(+m[1], +m[2], partDay(t.slice(m.index + m[0].length)));
+    if ((m = t.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日?/))) return key(yearFor(+m[1]), +m[1], +m[2]);
+    if ((m = t.match(/(\d{1,2})\s*\/\s*(\d{1,2})/)) && +m[1] >= 1 && +m[1] <= 12) return key(yearFor(+m[1]), +m[1], +m[2]);
+    if ((m = t.match(/(\d{1,2})\s*月/)) && +m[1] >= 1 && +m[1] <= 12) return key(yearFor(+m[1]), +m[1], partDay(t.slice(m.index + m[0].length)));
+    if (/年内/.test(t)) return key(bm >= 10 || bm <= 1 ? (bm <= 1 ? by - 1 : by) : by, 12, 31);
+    if (/年明け|年始|正月/.test(t)) return key(bm >= 10 ? by + 1 : by, 1, 7);
+    return null;
+  }
+  function partDay(rest) {
+    if (/上旬|初旬|頭|初め|はじめ/.test(rest)) return 5;
+    if (/中旬/.test(rest)) return 15;
+    if (/下旬/.test(rest)) return 25;
+    if (/末/.test(rest)) return 30;
+    return 16;
+  }
+  var unsortOrder = null;
+  function clearUnsort() { unsortOrder = null; $('btn-unsort').style.display = 'none'; }
+  $('btn-sort').addEventListener('click', function () {
+    var rows = Array.prototype.slice.call(rowsEl.children);
+    var base = $('f-date').value || todayIso();
+    var items = rows.map(function (tr, i) {
+      var empty = isEmptyRow(tr);
+      return { tr: tr, i: i, empty: empty, k: empty ? null : shipKey(tr.querySelectorAll('td:not(.ctl-cell) textarea')[3].value, base) };
+    });
+    // 日付が読める行（早い順）→ 読めない行（今の順のまま）→ 空の行
+    items.sort(function (a, b) {
+      var ga = a.empty ? 2 : a.k == null ? 1 : 0, gb = b.empty ? 2 : b.k == null ? 1 : 0;
+      if (ga !== gb) return ga - gb;
+      if (ga === 0 && a.k !== b.k) return a.k - b.k;
+      return a.i - b.i;
+    });
+    unsortOrder = rows;
+    items.forEach(function (x) { rowsEl.appendChild(x.tr); });
+    $('btn-unsort').style.display = '';
+    saveDraft();
+  });
+  $('btn-unsort').addEventListener('click', function () {
+    if (!unsortOrder) return;
+    unsortOrder.forEach(function (tr) { if (tr.parentNode === rowsEl) rowsEl.appendChild(tr); });
+    clearUnsort(); saveDraft();
+  });
 
   function collect() {
     var rows = [];
@@ -240,6 +359,7 @@
     document.body.classList.toggle('editing', !!currentId);
     rowsEl.querySelectorAll('textarea').forEach(grow);
     updateSel();
+    if (typeof clearUnsort === 'function' && $('btn-unsort')) clearUnsort();
   }
   function saveDraft() { try { localStorage.setItem(STORE_KEY, JSON.stringify(collect())); } catch (e) {} }
   ['f-title', 'f-date', 'f-author'].forEach(function (id) { $(id).addEventListener('input', saveDraft); });
