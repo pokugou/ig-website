@@ -48,12 +48,12 @@
   .head .meta .r { display: flex; gap: 0.6rem; align-items: baseline; border-bottom: 1px solid var(--line); padding: 0.15rem 0.1rem; min-height: 2.1rem; }
   .head .meta .k { color: var(--sub); white-space: nowrap; flex: none; font-size: 0.75rem; width: 4.8rem; }
   .head .meta input { padding: 0.1rem 0.2rem; }
-  .head .meta .page { display: none; }
+  .pgfoot { display: none; text-align: center; font-size: 0.8rem; color: var(--sub); margin-top: 0.6rem; letter-spacing: 0.05em; }
 
   table.items { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.92rem; }
-  table.items th { font-size: 0.75rem; font-weight: 700; background: #eee; border: 1px solid var(--line); padding: 0.35rem 0.3rem; white-space: nowrap; }
-  table.items td { border: 1px solid var(--line); padding: 0; height: 2.5rem; vertical-align: middle; }
-  table.items td input { padding: 0.3rem 0.4rem; height: 100%; }
+  table.items th { font-size: 0.75rem; font-weight: 700; background: #eee; border: 1px solid var(--line); padding: 0.3rem 0.3rem; white-space: nowrap; }
+  table.items td { border: 1px solid var(--line); padding: 0; height: 2.05rem; vertical-align: middle; }
+  table.items td input { padding: 0.15rem 0.4rem; height: 100%; }
   table.items .c-no { width: 2.4rem; text-align: center; color: var(--sub); font-size: 0.8rem; }
   table.items .c-qty { width: 9rem; }
   table.items .c-qty input { text-align: right; font-weight: 700; font-size: 1.05rem; }
@@ -64,7 +64,7 @@
   .c-ctl button:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
   .c-ctl button.del:hover { background: var(--red); border-color: var(--red); }
   /* 見出しの行（ガイド・リールシートなどの区切り） */
-  tr.hd td.hd-cell { background: #f3f3f1; height: 2rem; }
+  tr.hd td.hd-cell { background: #f3f3f1; height: 1.75rem; }
   tr.hd td.hd-cell input { font-weight: 900; font-size: 0.9rem; letter-spacing: 0.05em; }
   tr.blank td { height: 2.5rem; }
 
@@ -107,7 +107,7 @@
   .pdf-capture .toolbar, .pdf-capture .hint, .pdf-capture .saved { visibility: hidden; }
   .pdf-capture .sheet { width: 820px; max-width: none; margin: 0; border: none; padding: 1.8rem 2rem 1.8rem; }
   .pdf-capture .c-ctl, .pdf-capture .add, .pdf-capture .opts, .pdf-capture .noprint { display: none !important; }
-  .pdf-capture .head .meta .page { display: flex; }
+  .pdf-capture .pgfoot { display: block; }
   .pdf-capture tr.off { display: none; }
 
   @media print {
@@ -144,7 +144,6 @@
         <div class="r"><span class="k">作成日</span><input type="date" id="f-date"></div>
         <div class="r"><span class="k">数えた日</span><input type="text" id="f-counted" placeholder="（手書き）"></div>
         <div class="r"><span class="k">記入者</span><input type="text" id="f-by" placeholder="（手書き）"></div>
-        <div class="r page"><span class="k">ページ</span><span id="page-no"></span></div>
       </div>
     </div>
 
@@ -155,6 +154,7 @@
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
+    <div class="pgfoot" id="page-no"></div>
     <div class="add">
       <button type="button" id="btn-add">＋ パーツを追加</button>
       <button type="button" id="btn-add-hd">＋ 見出しの行（ガイド・リールシートなど）</button>
@@ -376,8 +376,8 @@
     var rows = Array.prototype.slice.call(rowsEl.querySelectorAll('tr'));
     try {
       var sheet = $('sheet');
-      $('page-no').textContent = '1 / 1';
-      var pageH = sheet.offsetWidth * 297 / 210 * 0.97;
+      $('page-no').textContent = '1 / 1 ページ';
+      var pageH = sheet.offsetWidth * 281 / 194 * 0.99;   // PDFの余白（上下左右8mm）の内側いっぱいまで使う
       var fixedH = sheet.offsetHeight - rowsEl.offsetHeight;
       var room = pageH - fixedH, pages = [[]], used = 0;
       rows.forEach(function (tr) {
@@ -387,7 +387,7 @@
       });
       for (var p = 0; p < pages.length; p++) {
         rows.forEach(function (tr) { tr.classList.toggle('off', pages[p].indexOf(tr) < 0); });
-        $('page-no').textContent = (p + 1) + ' / ' + pages.length;
+        $('page-no').textContent = (p + 1) + ' / ' + pages.length + ' ページ';
         canvases.push(await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000 }));
       }
     } finally {
