@@ -109,6 +109,9 @@
   .pdf-capture .c-ctl, .pdf-capture .add, .pdf-capture .opts, .pdf-capture .noprint { display: none !important; }
   .pdf-capture .pgfoot { display: block; }
   .pdf-capture tr.off { display: none; }
+  /* 2ページ目からは、タイトルと作成日・記入者の欄を出さない */
+  .pdf-capture.later-page .head { display: none; }
+  .pdf-capture.later-page table.items { margin-top: 0; }
 
   @media print {
     body { background: #fff; padding: 0; }
@@ -380,19 +383,23 @@
       $('page-no').textContent = '1 / 1 ページ';
       var pageH = sheet.offsetWidth * 281 / 194 * 0.99;   // PDFの余白（上下左右8mm）の内側いっぱいまで使う
       var fixedH = sheet.offsetHeight - rowsEl.offsetHeight;
+      // 2ページ目からは上の欄がない分、行を多く入れる
+      var tbl = $('items'), headH = tbl.getBoundingClientRect().top - sheet.getBoundingClientRect().top - parseFloat(getComputedStyle(sheet).paddingTop);
       var room = pageH - fixedH, pages = [[]], used = 0;
       rows.forEach(function (tr) {
         var h = tr.offsetHeight;
-        if (used + h > room && pages[pages.length - 1].length) { pages.push([]); used = 0; }
+        if (used + h > room && pages[pages.length - 1].length) { pages.push([]); used = 0; if (pages.length === 2) room += headH; }
         pages[pages.length - 1].push(tr); used += h;
       });
       for (var p = 0; p < pages.length; p++) {
+        document.body.classList.toggle('later-page', p > 0);
         rows.forEach(function (tr) { tr.classList.toggle('off', pages[p].indexOf(tr) < 0); });
         $('page-no').textContent = (p + 1) + ' / ' + pages.length + ' ページ';
         canvases.push(await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000 }));
       }
     } finally {
       rows.forEach(function (tr) { tr.classList.remove('off'); });
+      document.body.classList.remove('later-page');
       sw.forEach(function (s) { s.o.remove(); s.el.style.display = s.prev; });
       document.body.classList.remove('pdf-capture');
     }
