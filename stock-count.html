@@ -440,6 +440,8 @@
 </script>
 <script>
   (function () {
+    // 開いたままのページに戻ってきたときも、新しい版が出ていないか確かめる（入力中の内容は下書きに残っているので、読み込み直しても消えない）
+    function check() {
     try {
       var p = location.pathname + location.search, k = 'fresh:' + p;
       if (/[?&]embed=1/.test(location.search)) return;
@@ -455,6 +457,9 @@
         }
       }).catch(function () {});
     } catch (e) {}
+    }
+    check();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
   })();
 </script>
 <script src="arrow-nav.js"></script>
